@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Presenca KN</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <style>
@@ -34,6 +34,12 @@ button.primary:hover{background:var(--accent-dark)}
 button.danger{background:#fff;border-color:var(--danger);color:var(--danger)}
 button:disabled{opacity:.5;cursor:not-allowed}
 #qr-reader{width:100%;max-width:480px;border-radius:6px;overflow:hidden;border:1px solid var(--border-strong)}
+.camera-box{position:relative;width:100%;max-width:560px;overflow:hidden;border:1px solid var(--border-strong);border-radius:8px;background:#111;aspect-ratio:4/3}
+#barcode-video{width:100%;height:100%;object-fit:cover;display:block}
+.scan-guide{position:absolute;left:7%;right:7%;top:36%;height:28%;border:2px solid rgba(255,255,255,.92);border-radius:6px;box-shadow:0 0 0 999px rgba(0,0,0,.18);pointer-events:none}
+.scan-guide:before,.scan-guide:after{content:"";position:absolute;left:6%;right:6%;height:2px;background:rgba(255,255,255,.8)}
+.scan-guide:before{top:48%}.scan-guide:after{display:none}
+.scan-guide span{position:absolute;left:50%;bottom:-28px;transform:translateX(-50%);font-size:11px;font-weight:700;color:#fff;background:rgba(0,0,0,.6);padding:4px 8px;border-radius:4px;white-space:nowrap}
 .stat{display:flex;flex-direction:column;gap:2px;background:var(--header);border-radius:4px;padding:10px 14px;min-width:90px}
 .stat b{font-size:20px}
 .stat span{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.03em}
@@ -47,12 +53,33 @@ tbody tr:nth-child(even){background:#fbfbfa}
 tbody tr:hover{background:#eef2ec}
 .tablewrap{max-height:560px;overflow:auto;border:1px solid var(--border-strong);border-radius:4px}
 .badge{display:inline-block;padding:2px 8px;border-radius:3px;font-size:11px;font-weight:700}
-.b-P{background:#dcefe3;color:var(--accent-dark)}
-.b-F{background:#f7dcd7;color:var(--danger)}
-.b-FO{background:#e4e7f5;color:#3a4694}
-.b-AT{background:#faf0d0;color:var(--warning)}
+.b-P{background:#d9f2df;color:#176b34}
+.b-F{background:#ff2b2b;color:#fff}
+.b-FO{background:#dcecff;color:#1457a6}
+.b-AT{background:#ffdede;color:#a52a2a}
+.b-DEM{background:#fff0a8;color:#735b00}
+.b-BH{background:#ffe0b2;color:#9a4f00}
+.b-TF{background:#eadcff;color:#6336a3}
+.b-FA{background:#ffdff0;color:#9b2d67}
 .b-{background:#efefec;color:var(--text-muted)}
-select.statusedit{font-size:12px;padding:2px 4px}
+select.statusedit{font-size:12px;padding:4px 7px;font-weight:700}
+.status-P{background:#d9f2df;color:#176b34;border-color:#79bd8a}
+.status-F{background:#ff2b2b;color:#fff;border-color:#c70000}
+.status-FO{background:#dcecff;color:#1457a6;border-color:#7fb0ea}
+.status-AT{background:#ffdede;color:#a52a2a;border-color:#e8a0a0}
+.status-DEM{background:#fff0a8;color:#735b00;border-color:#dfc85e}
+.status-BH{background:#ffe0b2;color:#9a4f00;border-color:#e8aa55}
+.status-TF{background:#eadcff;color:#6336a3;border-color:#b596df}
+.status-FA{background:#ffdff0;color:#9b2d67;border-color:#e6a0c6}
+.stat.status-stat{border-width:2px}
+.stat-p{background:#e8f7ec;border-color:#79bd8a}.stat-p b{color:#176b34}
+.stat-f{background:#ffdddd;border-color:#ff2b2b}.stat-f b{color:#d40000}
+.stat-fo{background:#e7f1ff;border-color:#7fb0ea}.stat-fo b{color:#1457a6}
+.stat-at{background:#fff0f0;border-color:#e8a0a0}.stat-at b{color:#a52a2a}
+.stat-dem{background:#fff7cc;border-color:#dfc85e}.stat-dem b{color:#735b00}
+.stat-bh{background:#fff0d8;border-color:#e8aa55}.stat-bh b{color:#9a4f00}
+.stat-tf{background:#f1e9ff;border-color:#b596df}.stat-tf b{color:#6336a3}
+.stat-fa{background:#ffeaf5;border-color:#e6a0c6}.stat-fa b{color:#9b2d67}
 .toolbar{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
 input[type=text]{border:1px solid var(--border-strong);border-radius:4px;padding:6px 9px;font-size:13px}
 select{border:1px solid var(--border-strong);border-radius:4px;padding:6px 9px;font-size:13px}
@@ -66,12 +93,7 @@ select{border:1px solid var(--border-strong);border-radius:4px;padding:6px 9px;f
 .barcodecard{border:1px dashed #bfc3bd;border-radius:4px;padding:6px 8px;text-align:center;background:#fff;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .barcodecard svg{display:block;max-width:100%;height:42px}
 .barcodecard .barcode-id{font-size:10px;font-weight:700;letter-spacing:.08em;color:#333;margin-top:1px}
-@media print{
-  #printarea .barcodegrid{display:grid !important;grid-template-columns:repeat(4,45mm) !important;gap:2mm !important;align-items:start}
-  #printarea .barcodecard{width:45mm;height:16mm;min-height:16mm;padding:1.2mm 1.5mm;border:0.2mm dashed #aaa;border-radius:1mm;break-inside:avoid;page-break-inside:avoid}
-  #printarea .barcodecard svg{width:41mm !important;height:10mm !important}
-  #printarea .barcodecard .barcode-id{font-size:7pt;margin-top:0}
-}
+
 
 .muted{color:var(--text-muted);font-size:12px}
 .pill{font-size:11px;background:var(--header);border-radius:12px;padding:3px 10px}
@@ -85,8 +107,611 @@ input#code-input:focus{border-color:var(--accent);outline:none}
 textarea{font-family:inherit;font-size:12.5px;border:1px solid var(--border-strong);border-radius:4px;padding:8px;width:100%;resize:vertical}
 .importlog{max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:4px;padding:8px;font-size:12px;margin-top:10px;background:#fafafa}
 .importlog div{padding:2px 0;border-bottom:1px solid #eee}
+
+.date-tabs-wrap{margin:0 0 12px;border:1px solid var(--border);background:#fff;border-radius:6px;padding:9px}
+.date-tabs-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.date-tabs-head b{font-size:13px}
+.date-tabs{display:flex;gap:5px;overflow-x:auto;padding-bottom:3px;scrollbar-width:thin}
+.date-tab{min-width:44px;padding:6px 8px;border:1px solid var(--border-strong);background:#fff;border-radius:5px;font-size:11px;line-height:1.15;text-align:center}
+.date-tab span{display:block;font-weight:700;font-size:13px}
+.date-tab.active{background:var(--accent);color:#fff;border-color:var(--accent-dark)}
+.date-tab.today:not(.active){box-shadow:inset 0 0 0 1px var(--accent)}
+.contact-input{width:132px;min-width:132px;padding:5px 7px!important;font-size:12px!important}
+.whatsapp-btn{padding:5px 8px;font-size:11px;border-color:#98bca4;background:#eff8f1;color:#176b34;font-weight:700;white-space:nowrap}
+.whatsapp-btn:disabled{opacity:.4;cursor:not-allowed;background:#f3f3f1;color:#777;border-color:#ccc}
+@media (max-width:700px){
+  .contact-input{width:118px;min-width:118px}
+}
+
+
+.day-head{min-width:88px;text-align:center;white-space:nowrap}
+.day-cell{padding:3px!important;text-align:center;background:#fafafa}
+.day-status{
+  width:76px;min-width:76px;padding:5px 3px!important;font-size:11px!important;
+  font-weight:700;text-align:center;border-radius:5px
+}
+.day-status.status-P{background:#d9f2df;color:#155d2a;border-color:#8bc79a}
+.day-status.status-FO{background:#dcecff;color:#174f91;border-color:#8bb8e8}
+.day-status.status-AT{background:#ffe1e1;color:#9f2525;border-color:#e9aaaa}
+.day-status.status-F{background:#ffb9b9;color:#8d0000;border-color:#df5757}
+.day-status.status-DEM{background:#fff2a8;color:#725b00;border-color:#d5bd43}
+.day-status.status-BH{background:#ffe0b2;color:#8a4b00;border-color:#e5a04d}
+.day-status.status-TF{background:#eadcff;color:#60349a;border-color:#b99be3}
+.day-status.status-FA{background:#ffdff0;color:#8b2f61;border-color:#e8a1c9}
+.day-status:not([class*="status-"]){background:#fff;color:#666}
+.today-col{box-shadow:inset 2px 0 0 var(--accent),inset -2px 0 0 var(--accent)}
+.selected-col{background:#f1f6f3!important}
+.sheet-loading-days{font-size:12px;color:var(--muted);margin-left:6px}
+
+
+
+
+
+/* Planilha estilo Sheets: dados congelados + datas deslizantes */
+#panel-sheet .tablewrap{
+  position:relative;
+  overflow:auto;
+  max-width:100%;
+  border:1px solid var(--border);
+  background:#fff;
+}
+#panel-sheet table{
+  border-collapse:separate;
+  border-spacing:0;
+  width:max-content;
+  min-width:100%;
+  table-layout:auto;
+}
+#panel-sheet th,
+#panel-sheet td{
+  padding:6px 7px;
+  white-space:nowrap;
+  border-right:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  background:#fff;
+  vertical-align:middle;
+}
+
+/* Cabeçalho fixo */
+#panel-sheet thead th{
+  position:sticky;
+  top:0;
+  z-index:30;
+  background:#edf1eb;
+}
+
+/* Colunas congeladas à esquerda */
+#panel-sheet th:nth-child(1), #panel-sheet td:nth-child(1){
+  position:sticky; left:0; z-index:20;
+  width:58px; min-width:58px; max-width:58px;
+}
+#panel-sheet th:nth-child(2), #panel-sheet td:nth-child(2){
+  position:sticky; left:58px; z-index:20;
+  width:210px; min-width:210px; max-width:210px;
+}
+#panel-sheet th:nth-child(3), #panel-sheet td:nth-child(3){
+  position:sticky; left:268px; z-index:20;
+  width:118px; min-width:118px; max-width:118px;
+}
+#panel-sheet th:nth-child(4), #panel-sheet td:nth-child(4){
+  position:sticky; left:386px; z-index:20;
+  width:74px; min-width:74px; max-width:74px;
+}
+#panel-sheet th:nth-child(5), #panel-sheet td:nth-child(5){
+  position:sticky; left:460px; z-index:20;
+  width:132px; min-width:132px; max-width:132px;
+}
+#panel-sheet th:nth-child(6), #panel-sheet td:nth-child(6){
+  position:sticky; left:592px; z-index:20;
+  width:230px; min-width:230px; max-width:230px;
+}
+#panel-sheet th:nth-child(7), #panel-sheet td:nth-child(7){
+  position:sticky; left:822px; z-index:20;
+  width:62px; min-width:62px; max-width:62px;
+  box-shadow:4px 0 6px -5px rgba(0,0,0,.45);
+}
+
+/* Garante que o cabeçalho das colunas congeladas fique acima de tudo */
+#panel-sheet thead th:nth-child(-n+7){
+  z-index:40;
+  background:#e7ede4;
+}
+
+/* Não cortar informações */
+#panel-sheet td:nth-child(2),
+#panel-sheet td:nth-child(5),
+#panel-sheet td:nth-child(6){
+  white-space:normal;
+  line-height:1.2;
+  overflow:visible;
+  text-overflow:clip;
+}
+#panel-sheet .contact-input{
+  width:106px;
+  min-width:106px;
+  padding:4px 5px!important;
+}
+#panel-sheet .whatsapp-btn{
+  padding:4px 6px;
+  font-size:10px;
+}
+#panel-sheet .day-head{
+  width:94px;
+  min-width:94px;
+  max-width:94px;
+  text-align:center;
+}
+#panel-sheet .day-cell{
+  width:94px;
+  min-width:94px;
+  max-width:94px;
+  text-align:center;
+}
+#panel-sheet .day-status{
+  width:78px;
+  min-width:78px;
+}
+
+/* fundo consistente das colunas congeladas */
+#panel-sheet tbody tr:nth-child(even) td:nth-child(-n+7){background:#fafbf9}
+#panel-sheet tbody tr:nth-child(odd) td:nth-child(-n+7){background:#fff}
+
+/* Rolagem horizontal mais evidente */
+#panel-sheet .tablewrap::-webkit-scrollbar{height:12px;width:12px}
+#panel-sheet .tablewrap::-webkit-scrollbar-thumb{background:#9da39c;border-radius:10px}
+#panel-sheet .tablewrap::-webkit-scrollbar-track{background:#ecefec}
+
+@media(max-width:900px){
+  #panel-sheet th:nth-child(2), #panel-sheet td:nth-child(2){
+    width:180px; min-width:180px; max-width:180px;
+  }
+  #panel-sheet th:nth-child(3), #panel-sheet td:nth-child(3){
+    left:238px;
+  }
+  #panel-sheet th:nth-child(4), #panel-sheet td:nth-child(4){
+    left:356px;
+  }
+  #panel-sheet th:nth-child(5), #panel-sheet td:nth-child(5){
+    left:430px;
+  }
+  #panel-sheet th:nth-child(6), #panel-sheet td:nth-child(6){
+    left:562px;
+    width:205px; min-width:205px; max-width:205px;
+  }
+  #panel-sheet th:nth-child(7), #panel-sheet td:nth-child(7){
+    left:767px;
+  }
+}
+
+
+/* V11 - Planilha leve: dados fixos + datas em painel separado */
+#panel-sheet .sheet-split{
+  display:grid;
+  grid-template-columns:minmax(650px, 760px) 1fr;
+  gap:0;
+  border:1px solid var(--border);
+  background:#fff;
+  min-width:0;
+}
+#panel-sheet .sheet-left,
+#panel-sheet .sheet-right{
+  min-width:0;
+}
+#panel-sheet .sheet-left{
+  border-right:2px solid #9aa39a;
+  overflow:hidden;
+}
+#panel-sheet .sheet-right{
+  overflow:auto;
+}
+#panel-sheet .sheet-left-scroll,
+#panel-sheet .sheet-right-scroll{
+  max-height:560px;
+}
+#panel-sheet .sheet-left-scroll{
+  overflow:hidden;
+}
+#panel-sheet .sheet-right-scroll{
+  overflow:auto;
+}
+#panel-sheet .fixed-table,
+#panel-sheet .dates-table{
+  border-collapse:collapse;
+  table-layout:fixed;
+  font-size:12px;
+}
+#panel-sheet .fixed-table{width:100%}
+#panel-sheet .dates-table{width:max-content;min-width:max-content}
+#panel-sheet .fixed-table th,
+#panel-sheet .fixed-table td,
+#panel-sheet .dates-table th,
+#panel-sheet .dates-table td{
+  height:38px;
+  padding:5px 7px;
+  border-right:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  background:#fff;
+  vertical-align:middle;
+}
+#panel-sheet .fixed-table thead th,
+#panel-sheet .dates-table thead th{
+  position:sticky;
+  top:0;
+  z-index:5;
+  background:#e9eee7;
+  font-weight:700;
+}
+#panel-sheet .fixed-table th:nth-child(1),
+#panel-sheet .fixed-table td:nth-child(1){width:58px}
+#panel-sheet .fixed-table th:nth-child(2),
+#panel-sheet .fixed-table td:nth-child(2){width:205px}
+#panel-sheet .fixed-table th:nth-child(3),
+#panel-sheet .fixed-table td:nth-child(3){width:116px}
+#panel-sheet .fixed-table th:nth-child(4),
+#panel-sheet .fixed-table td:nth-child(4){width:72px}
+#panel-sheet .fixed-table th:nth-child(5),
+#panel-sheet .fixed-table td:nth-child(5){width:128px}
+#panel-sheet .fixed-table th:nth-child(6),
+#panel-sheet .fixed-table td:nth-child(6){width:220px}
+#panel-sheet .fixed-table th:nth-child(7),
+#panel-sheet .fixed-table td:nth-child(7){width:62px;text-align:center}
+#panel-sheet .fixed-table td:nth-child(2),
+#panel-sheet .fixed-table td:nth-child(5),
+#panel-sheet .fixed-table td:nth-child(6){
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#panel-sheet .fixed-table td:nth-child(2):hover,
+#panel-sheet .fixed-table td:nth-child(5):hover,
+#panel-sheet .fixed-table td:nth-child(6):hover{
+  white-space:normal;
+  overflow:visible;
+}
+#panel-sheet .contact-input{
+  width:104px;
+  min-width:104px;
+  padding:4px 5px!important;
+  font-size:11px!important;
+}
+#panel-sheet .whatsapp-btn{
+  padding:4px 6px;
+  font-size:10px;
+}
+#panel-sheet .date-head{
+  width:86px;
+  min-width:86px;
+  max-width:86px;
+  text-align:center;
+}
+#panel-sheet .status-cell{
+  width:86px;
+  min-width:86px;
+  max-width:86px;
+  text-align:center;
+  padding:4px!important;
+}
+#panel-sheet .status-chip{
+  width:70px;
+  min-height:28px;
+  border-radius:5px;
+  border:1px solid #c6cbc5;
+  background:#fff;
+  font-size:11px;
+  font-weight:700;
+  cursor:pointer;
+}
+#panel-sheet .status-chip[data-status="P"]{background:#d9f2df;color:#155d2a;border-color:#8bc79a}
+#panel-sheet .status-chip[data-status="FO"]{background:#dcecff;color:#174f91;border-color:#8bb8e8}
+#panel-sheet .status-chip[data-status="AT"]{background:#ffe1e1;color:#9f2525;border-color:#e9aaaa}
+#panel-sheet .status-chip[data-status="F"]{background:#ffb9b9;color:#8d0000;border-color:#df5757}
+#panel-sheet .status-chip[data-status="DEM"]{background:#fff2a8;color:#725b00;border-color:#d5bd43}
+#panel-sheet .status-chip[data-status="BH"]{background:#ffe0b2;color:#8a4b00;border-color:#e5a04d}
+#panel-sheet .status-chip[data-status="TF"]{background:#eadcff;color:#60349a;border-color:#b99be3}
+#panel-sheet .status-chip[data-status="FA"]{background:#ffdff0;color:#8b2f61;border-color:#e8a1c9}
+
+#status-popover{
+  position:fixed;
+  z-index:9999;
+  display:none;
+  min-width:180px;
+  padding:8px;
+  border:1px solid #aeb6ad;
+  border-radius:8px;
+  background:#fff;
+  box-shadow:0 8px 24px rgba(0,0,0,.18);
+}
+#status-popover button{
+  display:block;
+  width:100%;
+  margin:3px 0;
+  padding:7px 9px;
+  text-align:left;
+  font-size:12px;
+}
+#status-popover button[data-v="P"]{background:#d9f2df}
+#status-popover button[data-v="FO"]{background:#dcecff}
+#status-popover button[data-v="AT"]{background:#ffe1e1}
+#status-popover button[data-v="F"]{background:#ffb9b9}
+#status-popover button[data-v="DEM"]{background:#fff2a8}
+#status-popover button[data-v="BH"]{background:#ffe0b2}
+#status-popover button[data-v="TF"]{background:#eadcff}
+#status-popover button[data-v="FA"]{background:#ffdff0}
+
+@media(max-width:900px){
+  #panel-sheet .sheet-split{grid-template-columns:620px 1fr}
+}
+
+
+/* V12 - duas datas completas, sem rolagem horizontal */
+#panel-sheet .sheet-split{
+  display:grid;
+  grid-template-columns:minmax(680px, 1fr) 200px;
+  gap:0;
+  width:100%;
+  overflow:hidden;
+}
+#panel-sheet .sheet-left{
+  min-width:0;
+  border-right:2px solid #9aa39a;
+}
+#panel-sheet .sheet-right{
+  min-width:200px;
+  overflow:hidden !important;
+}
+#panel-sheet .sheet-right-scroll{
+  overflow-y:auto !important;
+  overflow-x:hidden !important;
+  max-height:560px;
+}
+#panel-sheet .dates-table{
+  width:200px !important;
+  min-width:200px !important;
+  table-layout:fixed !important;
+}
+#panel-sheet .date-head,
+#panel-sheet .status-cell{
+  width:100px !important;
+  min-width:100px !important;
+  max-width:100px !important;
+  box-sizing:border-box;
+}
+#panel-sheet .date-head{
+  padding:4px !important;
+  text-align:center;
+}
+#panel-sheet .date-select{
+  width:92px;
+  min-width:92px;
+  max-width:92px;
+  padding:4px 18px 4px 5px;
+  font-size:11px;
+  font-weight:700;
+  border:1px solid #b9c0b8;
+  border-radius:5px;
+  background:#fff;
+}
+#panel-sheet .date-head.today-date{
+  background:#dff1e5 !important;
+  box-shadow:inset 0 -3px 0 #1c7a42;
+}
+#panel-sheet .date-head.today-date .date-select{
+  border-color:#1c7a42;
+  color:#155d2a;
+  background:#f1fbf4;
+}
+#panel-sheet .status-cell.today-date{
+  background:#f2faf4;
+}
+#panel-sheet .status-chip[data-status="ATEST"]{
+  background:#e7f0ff;
+  color:#274f8e;
+  border-color:#a7bfe6;
+}
+#status-popover button[data-v="ATEST"]{background:#e7f0ff}
+
+.sheet-filterbar{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  margin:0 0 8px;
+}
+.sheet-filterbar label{
+  font-size:12px;
+  font-weight:700;
+}
+.sheet-filterbar select{
+  min-height:34px;
+  padding:5px 28px 5px 8px;
+  font-size:12px;
+}
+.sheet-filterbar .filter-hint{
+  font-size:11px;
+  color:var(--muted);
+}
+@media(max-width:900px){
+  #panel-sheet .sheet-split{
+    grid-template-columns:minmax(600px, 1fr) 200px;
+  }
+}
+
+
+/* V13 - data sempre visível + consulta por data */
+#panel-sheet .sheet-filterbar input[type="date"]{
+  min-height:34px;
+  padding:5px 8px;
+  font-size:12px;
+  border:1px solid var(--border-strong);
+  border-radius:5px;
+  background:#fff;
+}
+#panel-sheet #sheet-date-today{
+  min-height:34px;
+  padding:5px 10px;
+  font-size:12px;
+}
+#panel-sheet .date-head{
+  height:58px !important;
+  vertical-align:top;
+}
+#panel-sheet .date-visible-label{
+  display:block;
+  width:100%;
+  margin-bottom:4px;
+  text-align:center;
+  font-size:12px;
+  line-height:1.1;
+  font-weight:800;
+  color:#1d281f;
+  white-space:nowrap;
+}
+#panel-sheet .date-select{
+  display:block;
+  width:86px !important;
+  min-width:86px !important;
+  max-width:86px !important;
+  margin:0 auto;
+  height:24px;
+  padding:1px 18px 1px 4px !important;
+  font-size:10px !important;
+  color:#48524a;
+}
+#panel-sheet .date-head.today-date .date-visible-label{
+  color:#0d6b35;
+}
+#panel-sheet .date-head.today-date::before{
+  content:"HOJE";
+  display:block;
+  margin-bottom:2px;
+  font-size:9px;
+  line-height:1;
+  font-weight:800;
+  color:#0d6b35;
+}
+
+
+.code-controls{
+  display:flex;
+  gap:9px;
+  align-items:end;
+  flex-wrap:wrap;
+  margin-bottom:12px;
+}
+.code-controls label{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  font-size:11px;
+  font-weight:700;
+}
+.code-controls select{
+  min-width:170px;
+}
+.code-controls input{
+  min-width:190px;
+}
+@media(max-width:700px){
+  .code-controls label,.code-controls select,.code-controls input{
+    width:100%;
+    min-width:0;
+  }
+}
+
+/* Impressão por tamanho escolhido */
 @media print{
-  header,.tabs,.toolbar,#qr-reader,.statgrid,.no-print{display:none !important}
+  #printarea .print-barcode.print-small .barcodegrid{
+    grid-template-columns:repeat(5,35mm) !important;
+    gap:1.5mm !important;
+  }
+  #printarea .print-barcode.print-small .barcodecard{
+    width:35mm;height:12mm;min-height:12mm;padding:0.8mm 1mm;
+  }
+  #printarea .print-barcode.print-small .barcodecard svg{
+    width:32mm !important;height:7mm !important;
+  }
+  #printarea .print-barcode.print-small .barcode-id{font-size:6pt}
+
+  #printarea .print-barcode.print-medium .barcodegrid{
+    grid-template-columns:repeat(4,45mm) !important;
+    gap:2mm !important;
+  }
+  #printarea .print-barcode.print-medium .barcodecard{
+    width:45mm;height:16mm;min-height:16mm;padding:1.2mm 1.5mm;
+  }
+  #printarea .print-barcode.print-medium .barcodecard svg{
+    width:41mm !important;height:10mm !important;
+  }
+  #printarea .print-barcode.print-medium .barcode-id{font-size:7pt}
+
+  #printarea .print-barcode.print-large .barcodegrid{
+    grid-template-columns:repeat(3,60mm) !important;
+    gap:3mm !important;
+  }
+  #printarea .print-barcode.print-large .barcodecard{
+    width:60mm;height:22mm;min-height:22mm;padding:1.5mm 2mm;
+  }
+  #printarea .print-barcode.print-large .barcodecard svg{
+    width:55mm !important;height:14mm !important;
+  }
+  #printarea .print-barcode.print-large .barcode-id{font-size:8pt}
+
+  #printarea .print-qr .qrgrid{
+    display:grid !important;
+    align-items:start;
+  }
+  #printarea .print-qr.print-small .qrgrid{
+    grid-template-columns:repeat(6,28mm) !important;
+    gap:2mm !important;
+  }
+  #printarea .print-qr.print-small .qrcard{
+    width:28mm;min-height:33mm;padding:1.5mm;
+  }
+  #printarea .print-qr.print-small .qrcard img,
+  #printarea .print-qr.print-small .qrcard canvas{
+    width:22mm !important;height:22mm !important;
+  }
+
+  #printarea .print-qr.print-medium .qrgrid{
+    grid-template-columns:repeat(5,36mm) !important;
+    gap:2.5mm !important;
+  }
+  #printarea .print-qr.print-medium .qrcard{
+    width:36mm;min-height:42mm;padding:2mm;
+  }
+  #printarea .print-qr.print-medium .qrcard img,
+  #printarea .print-qr.print-medium .qrcard canvas{
+    width:29mm !important;height:29mm !important;
+  }
+
+  #printarea .print-qr.print-large .qrgrid{
+    grid-template-columns:repeat(4,46mm) !important;
+    gap:3mm !important;
+  }
+  #printarea .print-qr.print-large .qrcard{
+    width:46mm;min-height:53mm;padding:2.5mm;
+  }
+  #printarea .print-qr.print-large .qrcard img,
+  #printarea .print-qr.print-large .qrcard canvas{
+    width:38mm !important;height:38mm !important;
+  }
+
+  #printarea .print-qr .qrcard{
+    border:0.2mm dashed #aaa;
+    break-inside:avoid;
+    page-break-inside:avoid;
+  }
+  #printarea .print-qr .qrcard p{
+    margin:1mm 0 0;
+    font-size:7pt;
+  }
+  #printarea .print-qr .qrcard span{
+    display:none !important;
+  }
+}
+
+@media print{
+  header,.tabs,.toolbar,.camera-box,.statgrid,.no-print{display:none !important}
   .panel{display:none !important}
   #printarea{display:block !important}
 }
@@ -112,10 +737,14 @@ textarea{font-family:inherit;font-size:12.5px;border:1px solid var(--border-stro
 
   <div class="statgrid no-print">
     <div class="stat"><b id="st-total">0</b><span>Colaboradores</span></div>
-    <div class="stat"><b id="st-p">0</b><span>Presentes</span></div>
-    <div class="stat"><b id="st-f">0</b><span>Faltas</span></div>
-    <div class="stat"><b id="st-fo">0</b><span>Folgas</span></div>
-    <div class="stat"><b id="st-at">0</b><span>Atrasos</span></div>
+    <div class="stat status-stat stat-p"><b id="st-p">0</b><span>Presença</span></div>
+    <div class="stat status-stat stat-f"><b id="st-f">0</b><span>Falta</span></div>
+    <div class="stat status-stat stat-fo"><b id="st-fo">0</b><span>Folga</span></div>
+    <div class="stat status-stat stat-at"><b id="st-at">0</b><span>Atraso</span></div>
+    <div class="stat status-stat stat-dem"><b id="st-dem">0</b><span>Demissão</span></div>
+    <div class="stat status-stat stat-bh"><b id="st-bh">0</b><span>BH</span></div>
+    <div class="stat status-stat stat-tf"><b id="st-tf">0</b><span>Troca de folga</span></div>
+    <div class="stat status-stat stat-fa"><b id="st-fa">0</b><span>Folga aniversário</span></div>
     <div class="stat"><b id="st-pend">0</b><span>Pendentes</span></div>
   </div>
 
@@ -126,7 +755,7 @@ textarea{font-family:inherit;font-size:12.5px;border:1px solid var(--border-stro
         <button id="btn-stop" disabled>Desligar camera</button>
         <span class="muted">Aponte o QR ou o codigo de barras do colaborador para a camera do celular ou notebook.</span>
       </div>
-      <div id="qr-reader"></div>
+      <div class="camera-box"><video id="barcode-video" playsinline muted></video><div class="scan-guide"><span>CODE 128 / QR</span></div></div>
       <div id="scan-confirm" class="confirm"></div>
     </div>
     <div class="card" style="margin-top:14px">
@@ -144,44 +773,108 @@ textarea{font-family:inherit;font-size:12.5px;border:1px solid var(--border-stro
     <div class="toolbar">
       <input type="text" id="sheet-search" placeholder="Buscar por nome ou ID">
       <select id="sheet-coord"></select>
-      <select id="sheet-status">
-        <option value="">Todos os status</option>
-        <option value="P">Presente</option>
-        <option value="F">Falta</option>
-        <option value="FO">Folga</option>
-        <option value="AT">Atraso</option>
-        <option value="__vazio__">Sem registro</option>
-      </select>
+      
       <button id="btn-export">Exportar CSV</button>
     </div>
-    <div class="tablewrap">
-      <table>
-        <thead>
-          <tr>
-            <th>ID</th><th>Nome</th><th>Coordenador</th><th>Escala completa</th><th>Turno</th><th>Horario</th><th>Status</th><th>Hora</th>
-          </tr>
-        </thead>
-        <tbody id="sheet-body"></tbody>
-      </table>
+    <div class="sheet-filterbar no-print">
+      <label for="sheet-status-filter">Status:</label>
+      <select id="sheet-status-filter">
+        <option value="">Todos</option>
+        <option value="P">Presença</option>
+        <option value="FO">Folga</option>
+        <option value="AT">Atraso</option>
+        <option value="F">Falta</option>
+        <option value="ATEST">Atestado</option>
+        <option value="F_ATEST">Falta + Atestado</option>
+        <option value="BH">BH - Banco de horas</option>
+        <option value="TF">Troca de folga</option>
+        <option value="FA">Folga de aniversário</option>
+        <option value="DEM">Demissão</option>
+        <option value="EMPTY">Sem registro</option>
+      </select>
+
+      <label for="sheet-date-filter">Pesquisar data:</label>
+      <input type="date" id="sheet-date-filter" min="2026-09-01">
+
+      <button type="button" id="sheet-date-today">Hoje</button>
+      <span id="sheet-date-filter-label" class="filter-hint"></span>
     </div>
+    <div class="sheet-split">
+      <div class="sheet-left">
+        <div id="sheet-left-scroll" class="sheet-left-scroll">
+          <table class="fixed-table">
+            <thead>
+              <tr>
+                <th>ID</th><th>Nome</th><th>Contato</th><th>WhatsApp</th><th>Coordenador</th><th>Escala</th><th>Horário</th>
+              </tr>
+            </thead>
+            <tbody id="sheet-fixed-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="sheet-right">
+        <div id="sheet-right-scroll" class="sheet-right-scroll">
+          <table class="dates-table">
+            <thead>
+              <tr>
+                <th id="date-head-1" class="date-head">
+                  <div id="date-label-1" class="date-visible-label">01/09/2026</div>
+                  <select id="date-select-1" class="date-select" aria-label="Escolher primeira data"></select>
+                </th>
+                <th id="date-head-2" class="date-head">
+                  <div id="date-label-2" class="date-visible-label">02/09/2026</div>
+                  <select id="date-select-2" class="date-select" aria-label="Escolher segunda data"></select>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="sheet-dates-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div id="status-popover" class="no-print"></div>
   </div>
 
   <div id="panel-qr" class="panel">
-    <div class="toolbar">
-      <input type="text" id="qr-search" placeholder="Buscar por nome ou ID">
-      <button id="btn-gen-qr" class="primary">Gerar codigos QR</button>
-      <button id="btn-print-qr">Imprimir QR</button>
-      <span class="muted" id="qr-hint">Gere os codigos uma vez e imprima para distribuir aos colaboradores.</span>
-    </div>
-    <div id="qr-grid" class="qrgrid"></div>
+    <div class="card">
+      <p style="margin:0 0 5px;font-weight:700;font-size:14px">Códigos dos colaboradores</p>
+      <p class="muted" style="margin:0 0 10px">
+        Escolha QR Code ou Código de barras. Ambos contêm somente o ID/Groot ID.
+      </p>
 
-    <div class="barcode-section">
-      <div class="toolbar">
-        <button id="btn-gen-barcode" class="primary">Gerar etiquetas de barras</button>
-        <button id="btn-print-barcode">Imprimir etiquetas</button>
-        <span class="muted" id="barcode-hint">Etiqueta pequena: somente o ID/Groot ID no CODE 128.</span>
+      <div class="code-controls">
+        <label>
+          Tipo de código
+          <select id="code-type">
+            <option value="barcode">Código de barras — CODE 128</option>
+            <option value="qr">QR Code</option>
+          </select>
+        </label>
+
+        <label>
+          Tamanho de impressão
+          <select id="print-size">
+            <option value="small">Pequeno</option>
+            <option value="medium" selected>Médio</option>
+            <option value="large">Grande</option>
+          </select>
+        </label>
+
+        <input type="text" id="qr-search" placeholder="Buscar por nome ou ID">
+
+        <button id="btn-generate-code" class="primary">Gerar códigos</button>
+        <button id="btn-print-code">🖨 Imprimir</button>
+
+        <span class="muted" id="code-hint">Somente ID/Groot ID.</span>
       </div>
-      <div id="barcode-grid" class="barcodegrid"></div>
+
+      <div id="barcode-view">
+        <div id="barcode-grid" class="barcodegrid"></div>
+      </div>
+
+      <div id="qr-view" style="display:none">
+        <div id="qr-grid" class="qrgrid"></div>
+      </div>
     </div>
   </div>
 
@@ -219,6 +912,77 @@ var currentDate = todayStr();
 var html5QrCode = null;
 var lastScan = {id:null, t:0};
 var qrGenerated = false;
+var sheetMonthCursor = '2026-09';
+var monthStates = {};
+var monthLoadToken = 0;
+
+function parseStoredState(raw){
+  try{ return raw ? JSON.parse(raw) : {}; }catch(e){ return {}; }
+}
+function getLocalDayState(date){
+  try{ return parseStoredState(localStorage.getItem(storageKey(date))); }catch(e){ return {}; }
+}
+function saveDayState(date, dayState){
+  monthStates[date] = dayState || {};
+  try{ localStorage.setItem(storageKey(date), JSON.stringify(dayState || {})); }catch(e){}
+  if(window.storage){
+    try{ window.storage.set(storageKey(date), JSON.stringify(dayState || {}), false); }catch(e){}
+  }
+}
+function loadMonthStates(ym){
+  var token = ++monthLoadToken;
+  var info = monthInfo(ym);
+  var dates = [];
+  for(var d=1; d<=info.days; d++){
+    dates.push(info.y+'-'+String(info.m).padStart(2,'0')+'-'+String(d).padStart(2,'0'));
+  }
+  // mostra imediatamente o que já existir no localStorage
+  dates.forEach(function(date){
+    if(!monthStates[date]) monthStates[date] = getLocalDayState(date);
+  });
+  if(currentDate.slice(0,7)===ym) monthStates[currentDate] = state;
+  renderSheet();
+
+  if(!window.storage) return;
+  Promise.all(dates.map(function(date){
+    return window.storage.get(storageKey(date), false)
+      .then(function(res){ return [date, res && res.value ? parseStoredState(res.value) : monthStates[date] || {}]; })
+      .catch(function(){ return [date, monthStates[date] || {}]; });
+  })).then(function(items){
+    if(token !== monthLoadToken) return;
+    items.forEach(function(pair){ monthStates[pair[0]] = pair[1]; });
+    if(currentDate.slice(0,7)===ym) monthStates[currentDate] = state;
+    renderSheet();
+  });
+}
+var CONTACTS_KEY = 'presenca:contatos:v1';
+var contactsBase = {"502018": "21964669116", "2411551": "21989746304", "2613464": "75992388821", "2613840": "21965456339", "2613465": "71991196827", "2466695": "21981743665", "2457900": "21983341818", "2180394": "21986773238", "2503074": "21 98001-5647", "2111876": "21 98920 4068", "2415948": "21998597364", "265236": "22992855602", "1875241": "21985239067", "2462943": "21978174093", "2096185": "21981881071", "2405168": "21 97445-3012", "2613441": "21992617739", "2503267": "21973696505", "2615451": "21994503592", "2613764": "21969800428", "2564913": "21990036849", "2464181": "21968823396", "2500229": "(21)999681217", "2503268": "21960212117", "2202292": "21998825350", "2452467": "21969704134", "2405174": "21966255523", "2411554": "21983368926", "1967182": "21 99197-8079", "2613469": "21995217680", "2564847": "21969624459", "2613453": "21983404958", "2315963": "21976402982", "2542080": "21977147040", "2629218": "21969418878", "1902807": "21971127571", "2622029": "21990681677", "2132227": "21968245139", "2462935": "21995378344", "2111748": "21959149829", "1727533": "21973434586", "2411557": "21991657515", "2503265": "21999010237", "2040379": "21996811905", "2613459": "21976240234", "2613470": "21974964117", "2500368": "21981462286", "2142140": "21982889960", "2415951": "21998048612", "2315966": "21974623144", "50345": "21993867803", "2361025": "21974001219", "153234": "21994572791", "2500194": "21 96732-6334", "2462953": "21974627748", "2646820": "21990669498", "2613738": "21987222731", "2613837": "21968946708", "2120037": "21987550746", "2332315": "21968800611", "1964420": "21974252645", "2503263": "21994375583", "2432555": "21982221226", "2613829": "21991923850", "1773088": "21992641340", "2114436": "21982613626", "2415964": "21999171698", "2152960": "21979690655", "2613819": "21964614575", "2180396": "21976887869", "2556000": "21983772032", "2613444": "21992322297", "1729941": "21970323159", "953776": "21999506117", "2132324": "21960154066", "2613805": "21981459444", "2152160": "21966304616", "2303636": "21 989322744", "2615447": "21965743695", "2415978": "21987542179", "2541170": "21976745993", "2613742": "21959396580", "2462946": "21983182349", "2613799": "21 96950-0079", "2550382": "(21)974641860", "2542079": "21988260664", "1921710": "21994780221", "2646676": "21980496022", "1782237": "21977084784", "2195292": "21973363955", "2613841": "21982386686", "2613744": "75 991688770", "2613767": "21988746877", "2630464": "21965736614", "1312932": "21971972403", "2405384": "21975279997", "2160320": "21982026803", "2579647": "21982990226", "2564890": "21966875464", "2613834": "21986429648", "1926339": "21965187191", "1858520": "21980319071", "2613748": "21980996243", "2177221": "21 99297-8715", "2613833": "21997013856", "2613832": "21965290524", "2555924": "21992111717", "2613776": "21976274327", "2613759": "21971927503", "2474808": "21996547247", "2552983": "21965816882", "2555971": "21968481129", "2613788": "21981731953", "2364210": "21988290051", "2329964": "21987511482", "2413275": "21951001570", "2114438": "21970788236", "2411565": "21975218761", "2503277": "21979623712", "2613843": "21984044317", "2550414": "21968488897", "2613750": "21974114766", "2564929": "21975172796", "2613735": "21 965848527", "366639": "21981575773", "2613756": "21965606128", "2315970": "21 96813-9348", "2464094": "21966315232", "2613753": "21 99002-6684", "2202370": "21975029244", "2500203": "21992760796", "2503075": "21974639347", "2303635": "552000000000", "2503073": "21986625391", "2503266": "21971868877", "2613451": "21973017539", "2613445": "21972228412", "2613461": "21979981490", "2503275": "21975296310", "2613798": "51985325390", "333082": "21982614575", "2500268": "21979196292", "2613462": "21983149977", "2646655": "21988364010", "2315926": "21979686895", "2052361": "21 99097-0761 ou 21 98519-9794", "1967457": "21965254397", "2613807": "21965324971", "2500201": "21994111501", "2412983": "21979742709", "2177223": "21980949328", "2613813": "21969311339", "2613452": "21994598485", "437219": "21983228578", "2374589": "21976635695", "2462938": "21992816247", "2464182": "21959514743", "2155614": "21960175962", "2500196": "21992779481", "2109434": "21973583814", "2613733": "21988511221", "2115602": "21 98791-0472", "2613447": "21973992127", "2613755": "21971347736", "2613816": "21982766810", "2202430": "21975257600", "2550625": "21974221396", "2613463": "21969524013", "144496": "21964752978", "1886657": "21966478386", "2613793": "21969062479", "2500228": "21991157838", "2550354": "21979259680", "2214101": "21964965556", "2500225": "21985376699", "2462930": "21973570505", "2613826": "21992363871", "2564924": "21983104746", "2416010": "21982410789", "2613818": "21980995808", "2613831": "21998389005", "2416028": "21976762364", "2613802": "21977524255", "2503274": "21968844976", "2613835": "21991945291", "2202450": "21982709418", "2452468": "21966584941", "2550417": "21981260604", "2646658": "21969954731", "2613801": "14997511725", "2613828": "21983769908", "2256588": "21974661163", "2340930": "21990724100", "2303597": "21 987844377", "2503269": "21975287481", "2111743": "21974766538", "335409": "21 96888-8539", "2504319": "21990970442", "2500269": "21976367283", "2044261": "22988720823", "2613765": "21966672475", "2613442": "21985374438", "2613817": "21970832511", "2374587": "21982651674", "2315990": "21982566809", "2503063": "21970435983", "2303626": "21991206398", "2500200": "21995842742", "2646649": "21988799797", "2613796": "21981559355", "2613792": "21996908180", "2646651": "21983033485", "2556002": "21976750803", "2613458": "21981905040", "2211403": "21981698324", "2500177": "21965989821", "2114466": "21959046265", "2613754": "21969421229", "1791168": "21967127420", "2177225": "21996421127", "2550367": "21977047634", "2613787": "21994131571", "2329952": "21983667971", "1690680": "219 9044-1987", "1967544": "21 99280-8962", "2503262": "21974657617", "5487": "21987748694", "2339737": "21 980274278", "2117258": "21974663489", "2500195": "21976135113", "2550409": "21 9680-44054", "2613457": "21965302515", "2177211": "21985135098", "2613821": "21991853964", "2202498": "21970223869", "2550630": "21951007209", "2405393": "21974335707", "59782": "21973919351", "2613830": "21969718737", "2613804": "21977106201", "2464093": "21965452878", "1888863": "21971731026", "2413031": "21992363871", "1908859": "21986565649", "2613455": "21993217732", "2613770": "21976112972", "2315931": "21 98575-4160", "2452455": "22999576550", "2040364": "21987616794", "2413282": "21993841932", "2340663": "21968207653", "2500217": "21965878972", "2452473": "(21)997426627", "191212": "21970619313", "2613781": "21959266627", "2363948": "21965310371", "2613746": "21990036849", "2549064": "21969102661", "2339745": "21983385929", "2142235": "21969488096", "427668": "21984143108", "2202582": "21992141520", "2613763": "21966853377", "2613456": "21965738429", "2550375": "21980164588", "2503264": "21968076042", "2315986": "21964052838", "2613803": "21974655155", "2631595": "21988870206", "2202630": "21966996694", "2546014": "21993627433", "2613758": "21978995440", "2152171": "21968311666", "2125429": "21989838350", "2613783": "21993853081", "2303594": "21964019197", "2500202": "21973829020", "2452475": "21-988255593", "2184278": "21969483895", "139226": "21985369140", "1905593": "21974394638", "2416105": "21990000205", "2405405": "21994577928", "429696": "21968494842", "2503273": "21974980440", "2630402": "21983165510", "504003": "21965897198", "2613760": "21967425037", "2268567": "21978873796", "2503278": "21982324167", "2646833": "21968161756", "2613824": "21995541797", "550142": "21970318850", "2457911": "21976880347", "2382273": "21982443966", "2315994": "21981788322", "2613749": "21976714266", "413529": "21974089200", "337324": "21964334992", "1701964": "21998265972", "2303646": "21996745513", "1921715": "21 964846260", "2452442": "21981502101", "2613757": "21988832185", "2564842": "21990234980", "2405418": "21967285560", "2613743": "51984741698", "2202647": "21990370126", "2646643": "21995624401", "2646645": "21983202886", "2646646": "21969266485", "1791166": "21992183150", "2500226": "21970797514", "2550411": "21991199581", "2464179": "21969630985", "2564834": "21997344953", "2646661": "21990595071", "2646837": "21976974880", "2646839": "21988466334", "2646841": "21966576950", "2646843": "21998486936", "2646847": "21990766862", "2646851": "21977176900", "2646852": "21990550733", "2646853": "21966502570", "1967552": "21 990833975", "1888868": "21982984325", "2040392": "21968254656"};
+var contacts = Object.assign({}, contactsBase);
+try{
+  var savedContacts = JSON.parse(localStorage.getItem(CONTACTS_KEY) || '{}') || {};
+  contacts = Object.assign(contacts, savedContacts);
+}catch(e){}
+
+function saveContacts(){
+  try{ localStorage.setItem(CONTACTS_KEY, JSON.stringify(contacts)); }catch(e){}
+}
+function cleanPhone(v){ return String(v||'').replace(/\D/g,''); }
+function whatsappPhone(v){
+  var p = cleanPhone(v);
+  if(!p) return '';
+  if(p.indexOf('55')===0 && p.length>=12) return p;
+  if(p.length===10 || p.length===11) return '55'+p;
+  return p;
+}
+function esc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function formatDateBR(iso){
+  var a = String(iso).split('-');
+  return a.length===3 ? a[2]+'/'+a[1]+'/'+a[0] : iso;
+}
 
 function todayStr(){
   var d = new Date();
@@ -235,24 +999,39 @@ function storageKey(date){ return 'presenca:'+date; }
 function loadState(date){
   var hint = document.getElementById('savedhint');
   hint.textContent = 'carregando…';
-  if(!window.storage){ state = {}; hint.textContent = 'sem armazenamento'; renderAll(); return; }
+  var localState = getLocalDayState(date);
+  if(!window.storage){
+    state = localState || {};
+    monthStates[date] = state;
+    hint.textContent = 'salvo neste navegador';
+    renderAll();
+    return;
+  }
   window.storage.get(storageKey(date), false).then(function(res){
-    state = res && res.value ? JSON.parse(res.value) : {};
+    state = res && res.value ? parseStoredState(res.value) : (localState || {});
+    monthStates[date] = state;
+    try{ localStorage.setItem(storageKey(date), JSON.stringify(state)); }catch(e){}
     hint.textContent = 'salvo neste navegador';
     renderAll();
   }).catch(function(){
-    state = {};
-    hint.textContent = 'novo registro';
+    state = localState || {};
+    monthStates[date] = state;
+    hint.textContent = Object.keys(state).length ? 'salvo neste navegador' : 'novo registro';
     renderAll();
   });
 }
 
 function saveState(){
   var hint = document.getElementById('savedhint');
-  if(!window.storage){ return; }
+  monthStates[currentDate] = state;
+  try{ localStorage.setItem(storageKey(currentDate), JSON.stringify(state)); }catch(e){}
+  if(!window.storage){
+    hint.textContent = 'salvo neste navegador';
+    return;
+  }
   window.storage.set(storageKey(currentDate), JSON.stringify(state), false).then(function(res){
-    hint.textContent = res ? 'salvo neste navegador' : 'falha ao salvar';
-  }).catch(function(){ hint.textContent = 'falha ao salvar'; });
+    hint.textContent = res ? 'salvo neste navegador' : 'salvo localmente';
+  }).catch(function(){ hint.textContent = 'salvo localmente'; });
 }
 
 function setStatus(id, status, hora){
@@ -291,6 +1070,9 @@ datepick.value = currentDate;
 datepick.addEventListener('change', function(){
   currentDate = datepick.value || todayStr();
   loadState(currentDate);
+  initDateSelectors();
+loadSpecificSheetDates();
+loadMonthStates(sheetMonthCursor);
 });
 
 // ---------- Camera scanning ----------
@@ -326,44 +1108,78 @@ function prependLog(emp, hora){
   logEl.prepend(row);
 }
 
+var codeReader = null;
+var cameraRunning = false;
+
 function startCamera(){
-  var readerEl = document.getElementById('qr-reader');
-  html5QrCode = new Html5Qrcode('qr-reader', {
-    formatsToSupport: [
-      Html5QrcodeSupportedFormats.QR_CODE,
-      Html5QrcodeSupportedFormats.CODE_128
-    ]
-  });
-  html5QrCode.start(
-    { facingMode: 'environment' },
-    {
-      fps: 12,
-      qrbox: function(viewfinderWidth, viewfinderHeight){
-        return {
-          width: Math.floor(Math.min(viewfinderWidth * 0.88, 420)),
-          height: Math.floor(Math.min(viewfinderHeight * 0.38, 180))
-        };
-      },
-      aspectRatio: 1.777778
-    },
-    onScanSuccess,
-    function(){}
-  ).then(function(){
-    document.getElementById('btn-start').disabled = true;
-    document.getElementById('btn-stop').disabled = false;
-  }).catch(function(err){
-    document.getElementById('scan-confirm').style.display = 'block';
-    document.getElementById('scan-confirm').innerHTML = '<b style="color:var(--danger)">Nao foi possivel acessar a camera.</b> Verifique a permissao do navegador. ('+err+')';
-  });
-}
-function stopCamera(){
-  if(html5QrCode){
-    html5QrCode.stop().then(function(){
-      html5QrCode.clear();
+  var confirmEl = document.getElementById('scan-confirm');
+  confirmEl.style.display = 'block';
+  confirmEl.style.background = '#f4f6f3';
+  confirmEl.innerHTML = '<b>Iniciando camera...</b><br>Aponte o codigo de barras na horizontal dentro do retangulo.';
+
+  if(!window.ZXing){
+    confirmEl.innerHTML = '<b style="color:var(--danger)">Leitor CODE 128 nao carregou.</b> Verifique a internet e recarregue a pagina.';
+    return;
+  }
+
+  try{
+    var hints = new Map();
+    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+      ZXing.BarcodeFormat.CODE_128,
+      ZXing.BarcodeFormat.QR_CODE
+    ]);
+    hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+    codeReader = new ZXing.BrowserMultiFormatReader(hints, 250);
+
+    codeReader.listVideoInputDevices().then(function(devices){
+      if(!devices || !devices.length){ throw new Error('Nenhuma camera encontrada'); }
+      var selectedId = null;
+      for(var i=0;i<devices.length;i++){
+        var label=(devices[i].label||'').toLowerCase();
+        if(label.includes('back') || label.includes('rear') || label.includes('traseira') || label.includes('environment')){
+          selectedId=devices[i].deviceId;
+          break;
+        }
+      }
+      if(!selectedId) selectedId=devices[devices.length-1].deviceId;
+
+      cameraRunning = true;
+      document.getElementById('btn-start').disabled = true;
+      document.getElementById('btn-stop').disabled = false;
+      confirmEl.style.display='none';
+
+      return codeReader.decodeFromVideoDevice(selectedId, 'barcode-video', function(result, err){
+        if(result){
+          var text = String(result.getText ? result.getText() : result.text || '').trim();
+          if(text){ onScanSuccess(text); }
+        }
+      });
+    }).catch(function(err){
+      cameraRunning=false;
       document.getElementById('btn-start').disabled = false;
       document.getElementById('btn-stop').disabled = true;
-    }).catch(function(){});
+      confirmEl.style.display = 'block';
+      confirmEl.innerHTML = '<b style="color:var(--danger)">Nao foi possivel acessar a camera.</b> Abra pelo HTTPS no Chrome e permita a camera. ('+err+')';
+    });
+  }catch(err){
+    confirmEl.style.display='block';
+    confirmEl.innerHTML='<b style="color:var(--danger)">Erro ao iniciar leitor CODE 128.</b> '+err;
   }
+}
+
+function stopCamera(){
+  cameraRunning=false;
+  if(codeReader){
+    try{ codeReader.reset(); }catch(e){}
+    codeReader=null;
+  }
+  var video=document.getElementById('barcode-video');
+  if(video && video.srcObject){
+    try{ video.srcObject.getTracks().forEach(function(t){t.stop();}); }catch(e){}
+    video.srcObject=null;
+  }
+  document.getElementById('btn-start').disabled = false;
+  document.getElementById('btn-stop').disabled = true;
 }
 document.getElementById('btn-start').addEventListener('click', startCamera);
 document.getElementById('btn-stop').addEventListener('click', stopCamera);
@@ -382,100 +1198,420 @@ codeInput.addEventListener('keydown', function(ev){
 // ---------- Sheet ----------
 var coordList = Array.from(new Set(ALL.filter(function(e){return e.coordenador;}).map(function(e){return e.coordenador;}))).sort();
 var coordSel = document.getElementById('sheet-coord');
-coordSel.innerHTML = '<option value="">Todos os coordenadores</option>' + coordList.map(function(c){return '<option value="'+c+'">'+c+'</option>';}).join('');
+coordSel.innerHTML = '<option value="">Todos os coordenadores</option>' + coordList.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>';}).join('');
 
-function renderSheet(){
+var STATUS_OPTIONS = [
+  {v:'', label:'Sem registro'},
+  {v:'P', label:'Presença'},
+  {v:'FO', label:'Folga'},
+  {v:'AT', label:'Atraso'},
+  {v:'F', label:'Falta'},
+  {v:'ATEST', label:'Atestado'},
+  {v:'DEM', label:'Demissão'},
+  {v:'BH', label:'BH - Banco de horas'},
+  {v:'TF', label:'Troca de folga'},
+  {v:'FA', label:'Folga de aniversário'}
+];
+function applyStatusColor(sel){
+  sel.className = 'statusedit' + (sel.value ? ' status-'+sel.value : '');
+}
+
+function monthInfo(ym){
+  var p = ym.split('-');
+  var y = Number(p[0]), m = Number(p[1]);
+  return {y:y,m:m,days:new Date(y,m,0).getDate()};
+}
+function shiftMonth(delta){
+  var p = sheetMonthCursor.split('-');
+  var d = new Date(Number(p[0]), Number(p[1])-1+delta, 1);
+  sheetMonthCursor = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  loadMonthStates(sheetMonthCursor);
+}
+function renderDateTabs(){
+  var box = document.getElementById('sheet-date-tabs');
+  var label = document.getElementById('sheet-month-label');
+  if(!box || !label) return;
+  var info = monthInfo(sheetMonthCursor);
+  var monthNames = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  label.textContent = monthNames[info.m-1]+' '+info.y;
+  var today = todayStr();
+  var dayNames = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  var parts = [];
+  for(var d=1; d<=info.days; d++){
+    var iso = info.y+'-'+String(info.m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    var dow = dayNames[new Date(info.y,info.m-1,d).getDay()];
+    parts.push('<button type="button" class="date-tab'+(iso===currentDate?' active':'')+(iso===today?' today':'')+'" data-date="'+iso+'">'+dow+'<span>'+String(d).padStart(2,'0')+'</span></button>');
+  }
+  box.innerHTML = parts.join('');
+  box.querySelectorAll('.date-tab').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      currentDate = btn.dataset.date;
+      datepick.value = currentDate;
+      sheetMonthCursor = currentDate.slice(0,7);
+      loadState(currentDate);
+      loadMonthStates(sheetMonthCursor);
+    });
+  });
+  var active = box.querySelector('.date-tab.active');
+  if(active){ setTimeout(function(){ active.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'}); },0); }
+}
+var prevMonthBtn = document.getElementById('sheet-prev-month');
+var nextMonthBtn = document.getElementById('sheet-next-month');
+if(prevMonthBtn) prevMonthBtn.addEventListener('click', function(){ shiftMonth(-1); });
+if(nextMonthBtn) nextMonthBtn.addEventListener('click', function(){ shiftMonth(1); });
+
+function openWhatsApp(emp){
+  var phone = whatsappPhone(contacts[emp.id] || '');
+  if(!phone){
+    alert('Cadastre o contato deste colaborador primeiro.');
+    return;
+  }
+  var rec = state[emp.id] || {status:''};
+  var msg;
+  if(rec.status==='F'){
+    msg = 'Olá, '+emp.nome+'. Consta uma falta no seu registro de presença em '+formatDateBR(currentDate)+'. Poderia nos informar o motivo da ausência?';
+  }else{
+    msg = 'Olá, '+emp.nome+'. Estou entrando em contato sobre o seu registro de presença do dia '+formatDateBR(currentDate)+'.';
+  }
+  window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg), '_blank', 'noopener');
+}
+
+function shortStatusOptions(selected){
+  var labels = {'':'—','P':'P','FO':'FO','AT':'AT','F':'F','DEM':'DEM','BH':'BH','TF':'TF','FA':'FA'};
+  return STATUS_OPTIONS.map(function(opt){
+    return '<option value="'+opt.v+'"'+(selected===opt.v?' selected':'')+'>'+labels[opt.v]+'</option>';
+  }).join('');
+}
+
+function monthDates(ym){
+  var info = monthInfo(ym), arr = [];
+  for(var d=1; d<=info.days; d++){
+    arr.push(info.y+'-'+String(info.m).padStart(2,'0')+'-'+String(d).padStart(2,'0'));
+  }
+  return arr;
+}
+
+function statusShort(v){
+  return ({'':'—','P':'P','FO':'FO','AT':'AT','F':'F','ATEST':'ATEST','DEM':'DEM','BH':'BH','TF':'TF','FA':'FA'})[v] || '—';
+}
+function filteredEmployees(){
   var search = document.getElementById('sheet-search').value.trim().toLowerCase();
   var coordFilter = coordSel.value;
-  var statusFilter = document.getElementById('sheet-status').value;
-  var body = document.getElementById('sheet-body');
-  var rows = ALL.filter(function(e){
-    var st = state[e.id] ? state[e.id].status : '';
-    var matchSearch = !search || e.nome.toLowerCase().indexOf(search)>-1 || e.id.indexOf(search)>-1;
+  return ALL.filter(function(e){
+    var phone = contacts[e.id] || '';
+    var matchSearch = !search || e.nome.toLowerCase().indexOf(search)>-1 || e.id.indexOf(search)>-1 || phone.indexOf(search)>-1;
     var matchCoord = !coordFilter || e.coordenador===coordFilter;
-    var matchStatus = !statusFilter || (statusFilter==='__vazio__' ? st==='' : st===statusFilter);
-    return matchSearch && matchCoord && matchStatus;
+    return matchSearch && matchCoord;
   });
-  body.innerHTML = rows.map(function(e){
-    var rec = state[e.id] || {status:'', hora:''};
-    var badgeClass = 'b-'+(rec.status||'');
-    return '<tr>'+
-      '<td>'+e.id+'</td><td>'+e.nome+'</td><td>'+e.coordenador+'</td><td>'+e.escala+'</td><td>'+e.turno+'</td><td>'+e.horario+'</td>'+
-      '<td><select class="statusedit" data-id="'+e.id+'">'+
-        ['','P','F','FO','AT'].map(function(s){
-          return '<option value="'+s+'"'+(rec.status===s?' selected':'')+'>'+(s||'vazio')+'</option>';
-        }).join('')+
-      '</select></td>'+
-      '<td>'+(rec.hora||'')+'</td></tr>';
+}
+
+var statusPopoverTarget = null;
+function closeStatusPopover(){
+  var pop = document.getElementById('status-popover');
+  if(pop) pop.style.display='none';
+  statusPopoverTarget = null;
+}
+function openStatusPopover(btn){
+  var pop = document.getElementById('status-popover');
+  if(!pop) return;
+  statusPopoverTarget = btn;
+  pop.innerHTML = STATUS_OPTIONS.map(function(opt){
+    return '<button type="button" data-v="'+opt.v+'">'+(opt.label||'Sem registro')+'</button>';
   }).join('');
-  body.querySelectorAll('.statusedit').forEach(function(sel){
-    sel.addEventListener('change', function(){
-      var id = sel.dataset.id;
-      var val = sel.value;
-      setStatus(id, val, val==='P' ? nowTime() : '');
+  var r = btn.getBoundingClientRect();
+  pop.style.left = Math.min(window.innerWidth-195, Math.max(8, r.left))+'px';
+  pop.style.top = Math.min(window.innerHeight-330, r.bottom+4)+'px';
+  pop.style.display='block';
+  pop.querySelectorAll('button').forEach(function(b){
+    b.addEventListener('click', function(){
+      if(!statusPopoverTarget) return;
+      var id = statusPopoverTarget.dataset.id;
+      var date = statusPopoverTarget.dataset.day;
+      var val = b.dataset.v;
+      var ds = monthStates[date] || {};
+      var old = ds[id] || {status:'',hora:''};
+      ds[id] = {status:val, hora:val==='P' ? (old.hora || nowTime()) : ''};
+      monthStates[date] = ds;
+      saveDayState(date, ds);
+      if(date===currentDate) state = ds;
+      statusPopoverTarget.dataset.status = val;
+      statusPopoverTarget.textContent = statusShort(val);
+      closeStatusPopover();
+      if(date===currentDate){ renderStats(); }
+    });
+  });
+}
+
+var selectedSheetDates = ['2026-09-01','2026-09-02'];
+
+function availableSheetDates(){
+  var start = new Date(2026,8,1); // 01/09/2026
+  var end = new Date(2026,11,31); // allow future navigation through Dec 2026
+  var arr = [];
+  for(var d = new Date(start); d <= end; d.setDate(d.getDate()+1)){
+    arr.push(
+      d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')
+    );
+  }
+  return arr;
+}
+
+function updateVisibleDateLabels(){
+  var l1 = document.getElementById('date-label-1');
+  var l2 = document.getElementById('date-label-2');
+  if(l1) l1.textContent = formatDateBR(selectedSheetDates[0]);
+  if(l2) l2.textContent = formatDateBR(selectedSheetDates[1]);
+
+  var filter = document.getElementById('sheet-date-filter');
+  var filterLabel = document.getElementById('sheet-date-filter-label');
+  if(filter) filter.value = selectedSheetDates[0];
+  if(filterLabel){
+    filterLabel.textContent = 'Consultando: ' + formatDateBR(selectedSheetDates[0]);
+  }
+}
+
+function initDateSelectors(){
+  var dates = availableSheetDates();
+  var s1 = document.getElementById('date-select-1');
+  var s2 = document.getElementById('date-select-2');
+  if(!s1 || !s2) return;
+
+  // If today is in the supported range, show today and next day.
+  var today = todayStr();
+  var todayIdx = dates.indexOf(today);
+  if(todayIdx >= 0){
+    selectedSheetDates[0] = today;
+    selectedSheetDates[1] = dates[Math.min(todayIdx+1, dates.length-1)];
+  }
+
+  var opts = dates.map(function(date){
+    return '<option value="'+date+'">'+formatDateBR(date)+'</option>';
+  }).join('');
+  s1.innerHTML = opts;
+  s2.innerHTML = opts;
+  s1.value = selectedSheetDates[0];
+  s2.value = selectedSheetDates[1];
+  updateVisibleDateLabels();
+
+  s1.addEventListener('change', function(){
+    selectedSheetDates[0] = s1.value;
+    updateVisibleDateLabels();
+    loadSpecificSheetDates();
+  });
+  s2.addEventListener('change', function(){
+    selectedSheetDates[1] = s2.value;
+    updateVisibleDateLabels();
+    loadSpecificSheetDates();
+  });
+}
+
+function loadSpecificSheetDates(){
+  var dates = selectedSheetDates.slice();
+  dates.forEach(function(date){
+    if(!monthStates[date]) monthStates[date] = getLocalDayState(date);
+  });
+  if(!window.storage){
+    renderSheet();
+    return;
+  }
+  Promise.all(dates.map(function(date){
+    return window.storage.get(storageKey(date), false)
+      .then(function(res){
+        return [date, res && res.value ? parseStoredState(res.value) : (monthStates[date] || {})];
+      })
+      .catch(function(){ return [date, monthStates[date] || {}]; });
+  })).then(function(items){
+    items.forEach(function(pair){ monthStates[pair[0]] = pair[1]; });
+    renderSheet();
+  });
+}
+
+function rowMatchesStatusFilter(emp){
+  var filterEl = document.getElementById('sheet-status-filter');
+  var filter = filterEl ? filterEl.value : '';
+  if(!filter) return true;
+
+  var sts = selectedSheetDates.map(function(date){
+    var ds = monthStates[date] || {};
+    return (ds[emp.id] && ds[emp.id].status) ? ds[emp.id].status : '';
+  });
+
+  if(filter === 'EMPTY') return sts.some(function(v){ return !v; });
+  if(filter === 'F_ATEST') return sts.some(function(v){ return v === 'F' || v === 'ATEST'; });
+  return sts.some(function(v){ return v === filter; });
+}
+
+function renderSheet(){
+  updateVisibleDateLabels();
+  var dates = selectedSheetDates.slice();
+  var rows = filteredEmployees().filter(rowMatchesStatusFilter);
+  var fixedBody = document.getElementById('sheet-fixed-body');
+  var datesBody = document.getElementById('sheet-dates-body');
+  if(!fixedBody || !datesBody) return;
+
+  var today = todayStr();
+  var h1 = document.getElementById('date-head-1');
+  var h2 = document.getElementById('date-head-2');
+  if(h1) h1.className = 'date-head'+(dates[0]===today?' today-date':'');
+  if(h2) h2.className = 'date-head'+(dates[1]===today?' today-date':'');
+
+  fixedBody.innerHTML = rows.map(function(e){
+    var phone = contacts[e.id] || '';
+    var canWhats = !!cleanPhone(phone);
+    return '<tr>'+
+      '<td>'+esc(e.id)+'</td>'+
+      '<td title="'+esc(e.nome)+'">'+esc(e.nome)+'</td>'+
+      '<td><input class="contact-input" type="tel" inputmode="tel" data-contact-id="'+esc(e.id)+'" value="'+esc(phone)+'" placeholder="(21) 99999-9999"></td>'+
+      '<td><button type="button" class="whatsapp-btn" data-whats-id="'+esc(e.id)+'" '+(canWhats?'':'disabled')+'>WhatsApp</button></td>'+
+      '<td title="'+esc(e.coordenador)+'">'+esc(e.coordenador)+'</td>'+
+      '<td title="'+esc(e.escala)+'">'+esc(e.escala)+'</td>'+
+      '<td>'+esc(e.horario)+'</td>'+
+      '</tr>';
+  }).join('');
+
+  datesBody.innerHTML = rows.map(function(e){
+    return '<tr>'+dates.map(function(date){
+      var ds = monthStates[date] || {};
+      if(date===currentDate) ds = state;
+      var rec = ds[e.id] || {status:''};
+      return '<td class="status-cell'+(date===today?' today-date':'')+'"><button type="button" class="status-chip" data-id="'+esc(e.id)+'" data-day="'+date+'" data-status="'+esc(rec.status||'')+'">'+statusShort(rec.status||'')+'</button></td>';
+    }).join('')+'</tr>';
+  }).join('');
+
+  fixedBody.querySelectorAll('.contact-input').forEach(function(inp){
+    inp.addEventListener('change', function(){
+      var id = inp.dataset.contactId;
+      var val = inp.value.trim();
+      if(val) contacts[id]=val; else delete contacts[id];
+      saveContacts();
+      renderSheet();
+    });
+  });
+
+  fixedBody.querySelectorAll('.whatsapp-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var emp = byId[btn.dataset.whatsId];
+      if(emp) openWhatsApp(emp);
+    });
+  });
+
+  datesBody.querySelectorAll('.status-chip').forEach(function(btn){
+    btn.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      openStatusPopover(btn);
     });
   });
 }
 document.getElementById('sheet-search').addEventListener('input', renderSheet);
 coordSel.addEventListener('change', renderSheet);
-document.getElementById('sheet-status').addEventListener('change', renderSheet);
+var sheetStatusFilter = document.getElementById('sheet-status-filter');
+if(sheetStatusFilter) sheetStatusFilter.addEventListener('change', renderSheet);
+
+var sheetDateFilter = document.getElementById('sheet-date-filter');
+var sheetDateTodayBtn = document.getElementById('sheet-date-today');
+
+function isoNextDay(iso){
+  var p = iso.split('-');
+  var d = new Date(Number(p[0]), Number(p[1])-1, Number(p[2]));
+  d.setDate(d.getDate()+1);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+function showDateInPresenceTable(iso){
+  if(!iso) return;
+  selectedSheetDates[0] = iso;
+  selectedSheetDates[1] = isoNextDay(iso);
+
+  var s1 = document.getElementById('date-select-1');
+  var s2 = document.getElementById('date-select-2');
+
+  // If selected date is beyond existing dropdown options, append it.
+  [ [s1,selectedSheetDates[0]], [s2,selectedSheetDates[1]] ].forEach(function(pair){
+    var sel = pair[0], date = pair[1];
+    if(!sel) return;
+    var exists = Array.from(sel.options).some(function(o){ return o.value===date; });
+    if(!exists){
+      var opt = document.createElement('option');
+      opt.value = date;
+      opt.textContent = formatDateBR(date);
+      sel.appendChild(opt);
+    }
+    sel.value = date;
+  });
+
+  updateVisibleDateLabels();
+  loadSpecificSheetDates();
+}
+
+if(sheetDateFilter){
+  if(!sheetDateFilter.value) sheetDateFilter.value = selectedSheetDates[0];
+  sheetDateFilter.addEventListener('change', function(){
+    showDateInPresenceTable(sheetDateFilter.value);
+  });
+}
+if(sheetDateTodayBtn){
+  sheetDateTodayBtn.addEventListener('click', function(){
+    var t = todayStr();
+    if(sheetDateFilter) sheetDateFilter.value = t;
+    showDateInPresenceTable(t);
+  });
+}
+
 
 document.getElementById('btn-export').addEventListener('click', function(){
-  var lines = ['ID,Nome,Coordenador,Escala,Turno,Horario,Status,Hora'];
+  var lines = ['ID,Nome,Contato,Coordenador,Escala,Horario,Status,Hora,Data'];
   ALL.forEach(function(e){
     var rec = state[e.id] || {status:'', hora:''};
-    lines.push([e.id, '"'+e.nome.replace(/"/g,'""')+'"', '"'+e.coordenador+'"', '"'+e.escala+'"', e.turno, e.horario, rec.status, rec.hora].join(','));
+    var vals = [
+      e.id, e.nome, contacts[e.id]||'', e.coordenador, e.turno, e.horario, rec.status, rec.hora, currentDate
+    ].map(function(v){ return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'; });
+    lines.push(vals.join(','));
   });
   var blob = new Blob([lines.join('\n')], {type:'text/csv;charset=utf-8'});
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'presenca_'+currentDate+'.csv';
   a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); },1000);
 });
 
-// ---------- QR generation ----------
+loadMonthStates(sheetMonthCursor);
+
+// ---------- QR / Código de barras ----------
 function generateQrCodes(){
   qrGenerated = true;
   var grid = document.getElementById('qr-grid');
   grid.innerHTML = '';
-  document.getElementById('qr-hint').textContent = 'gerando '+ALL.length+' codigos…';
-  ALL.forEach(function(e, i){
+
+  ALL.forEach(function(e){
     var card = document.createElement('div');
     card.className = 'qrcard';
     card.dataset.name = e.nome.toLowerCase();
     card.dataset.id = e.id;
+
     var qrDiv = document.createElement('div');
     card.appendChild(qrDiv);
-    var label = document.createElement('p');
-    label.textContent = e.nome;
-    card.appendChild(label);
-    var idSpan = document.createElement('span');
-    idSpan.textContent = e.id + ' · ' + e.coordenador;
-    card.appendChild(idSpan);
-    grid.appendChild(card);
-    new QRCode(qrDiv, {text: e.id, width: 110, height: 110, correctLevel: QRCode.CorrectLevel.M});
-  });
-  document.getElementById('qr-hint').textContent = ALL.length+' codigos gerados.';
-}
-document.getElementById('btn-gen-qr').addEventListener('click', generateQrCodes);
-document.getElementById('qr-search').addEventListener('input', function(){
-  var q = this.value.trim().toLowerCase();
-  document.querySelectorAll('.qrcard, .barcodecard').forEach(function(c){
-    var show = !q || c.dataset.name.indexOf(q)>-1 || c.dataset.id.indexOf(q)>-1;
-    c.style.display = show ? '' : 'none';
-  });
-});
-document.getElementById('btn-print-qr').addEventListener('click', function(){
-  var printarea = document.getElementById('printarea');
-  printarea.innerHTML = document.getElementById('qr-grid').outerHTML;
-  window.print();
-});
 
-// ---------- Etiquetas compactas CODE 128 ----------
+    var idLabel = document.createElement('p');
+    idLabel.textContent = e.id;
+    card.appendChild(idLabel);
+
+    grid.appendChild(card);
+
+    new QRCode(qrDiv, {
+      text: e.id,
+      width: 110,
+      height: 110,
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  });
+
+  applyCodeFilter();
+}
+
 function generateBarcodes(){
   var grid = document.getElementById('barcode-grid');
   grid.innerHTML = '';
-  document.getElementById('barcode-hint').textContent = 'gerando '+ALL.length+' etiquetas…';
 
   ALL.forEach(function(e){
     var card = document.createElement('div');
@@ -490,6 +1626,7 @@ function generateBarcodes(){
     idLabel.className = 'barcode-id';
     idLabel.textContent = e.id;
     card.appendChild(idLabel);
+
     grid.appendChild(card);
 
     JsBarcode(svg, e.id, {
@@ -504,7 +1641,6 @@ function generateBarcodes(){
   });
 
   applyCodeFilter();
-  document.getElementById('barcode-hint').textContent = ALL.length+' etiquetas geradas · somente ID/Groot ID.';
 }
 
 function applyCodeFilter(){
@@ -515,14 +1651,70 @@ function applyCodeFilter(){
   });
 }
 
-document.getElementById('btn-gen-barcode').addEventListener('click', generateBarcodes);
-document.getElementById('btn-print-barcode').addEventListener('click', function(){
-  var grid = document.getElementById('barcode-grid');
-  if(!grid.children.length){ generateBarcodes(); }
+function selectedCodeType(){
+  return document.getElementById('code-type').value;
+}
+
+function updateCodeView(){
+  var type = selectedCodeType();
+  document.getElementById('barcode-view').style.display = type==='barcode' ? '' : 'none';
+  document.getElementById('qr-view').style.display = type==='qr' ? '' : 'none';
+
+  var hint = document.getElementById('code-hint');
+  hint.textContent = type==='barcode'
+    ? 'Código de barras CODE 128 · somente ID/Groot ID.'
+    : 'QR Code · somente ID/Groot ID.';
+}
+
+function generateSelectedCodes(){
+  var type = selectedCodeType();
+
+  if(type==='barcode'){
+    generateBarcodes();
+    document.getElementById('code-hint').textContent =
+      ALL.length+' códigos de barras gerados · somente ID/Groot ID.';
+  }else{
+    generateQrCodes();
+    document.getElementById('code-hint').textContent =
+      ALL.length+' QR Codes gerados · somente ID/Groot ID.';
+  }
+
+  updateCodeView();
+}
+
+function printSelectedCodes(){
+  var type = selectedCodeType();
+  var size = document.getElementById('print-size').value;
+
+  if(type==='barcode' && !document.getElementById('barcode-grid').children.length){
+    generateBarcodes();
+  }
+  if(type==='qr' && !document.getElementById('qr-grid').children.length){
+    generateQrCodes();
+  }
+
+  var source = type==='barcode'
+    ? document.getElementById('barcode-grid')
+    : document.getElementById('qr-grid');
+
   var printarea = document.getElementById('printarea');
-  printarea.innerHTML = document.getElementById('barcode-grid').outerHTML;
+  printarea.innerHTML =
+    '<div class="print-'+type+' print-'+size+'">'+source.outerHTML+'</div>';
+
   window.print();
+}
+
+document.getElementById('code-type').addEventListener('change', function(){
+  updateCodeView();
+  generateSelectedCodes();
 });
+
+document.getElementById('btn-generate-code').addEventListener('click', generateSelectedCodes);
+document.getElementById('btn-print-code').addEventListener('click', printSelectedCodes);
+document.getElementById('qr-search').addEventListener('input', applyCodeFilter);
+
+updateCodeView();
+generateSelectedCodes();
 
 // ---------- Importar folgas em lote ----------
 function parseImportLines(text){
@@ -604,22 +1796,37 @@ document.getElementById('btn-import').addEventListener('click', runImport);
 function renderAll(){
   renderSheet();
   var total = ALL.length;
-  var p=0,f=0,fo=0,at=0,pend=0;
+  var p=0,f=0,fo=0,at=0,dem=0,bh=0,tf=0,fa=0,pend=0;
   ALL.forEach(function(e){
     var st = state[e.id] ? state[e.id].status : '';
-    if(st==='P') p++; else if(st==='F') f++; else if(st==='FO') fo++; else if(st==='AT') at++; else pend++;
+    if(st==='P') p++;
+    else if(st==='F') f++;
+    else if(st==='FO') fo++;
+    else if(st==='AT') at++;
+    else if(st==='DEM') dem++;
+    else if(st==='BH') bh++;
+    else if(st==='TF') tf++;
+    else if(st==='FA') fa++;
+    else pend++;
   });
   document.getElementById('st-total').textContent = total;
   document.getElementById('st-p').textContent = p;
   document.getElementById('st-f').textContent = f;
   document.getElementById('st-fo').textContent = fo;
   document.getElementById('st-at').textContent = at;
+  document.getElementById('st-dem').textContent = dem;
+  document.getElementById('st-bh').textContent = bh;
+  document.getElementById('st-tf').textContent = tf;
+  document.getElementById('st-fa').textContent = fa;
   document.getElementById('st-pend').textContent = pend;
 }
 
+generateBarcodes();
 document.getElementById('scan-log').dataset.empty = '1';
 loadState(currentDate);
 })();
 </script>
 </body>
 </html>
+
+<!-- V11 lightweight split-sheet -->
