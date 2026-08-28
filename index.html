@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Presenca KN</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<style>
+:root{
+  --bg:#f6f7f5; --panel:#ffffff; --border:#d6d9d4; --border-strong:#b9bdb6;
+  --text:#1f2421; --text-muted:#6b716b; --accent:#2f6b4f; --accent-dark:#204a37;
+  --danger:#b3432f; --warning:#a9741b; --success:#2f6b4f; --header:#e7ebe4;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:10px}
+h1{font-size:19px;margin:0;font-weight:700}
+.datebox{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-muted)}
+input[type=date]{border:1px solid var(--border-strong);border-radius:4px;padding:5px 8px;font-size:13px}
+.tabs{display:flex;gap:2px;border-bottom:2px solid var(--border-strong);margin-bottom:14px}
+.tab{padding:9px 16px;background:none;border:none;cursor:pointer;font-size:14px;font-weight:600;color:var(--text-muted);border-bottom:2px solid transparent;margin-bottom:-2px}
+.tab.active{color:var(--accent-dark);border-bottom-color:var(--accent-dark)}
+.panel{display:none}
+.panel.active{display:block}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{font-family:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:4px;border:1px solid var(--border-strong);background:#fff;color:var(--text);cursor:pointer}
+button:hover{background:#f0f1ee}
+button.primary{background:var(--accent);border-color:var(--accent-dark);color:#fff}
+button.primary:hover{background:var(--accent-dark)}
+button.danger{background:#fff;border-color:var(--danger);color:var(--danger)}
+button:disabled{opacity:.5;cursor:not-allowed}
+#qr-reader{width:100%;max-width:480px;border-radius:6px;overflow:hidden;border:1px solid var(--border-strong)}
+.stat{display:flex;flex-direction:column;gap:2px;background:var(--header);border-radius:4px;padding:10px 14px;min-width:90px}
+.stat b{font-size:20px}
+.stat span{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.03em}
+.statgrid{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.confirm{border:1px solid var(--success);background:#eaf3ee;border-radius:6px;padding:12px 14px;margin-top:12px;display:none}
+.confirm b{color:var(--accent-dark)}
+table{border-collapse:collapse;width:100%;font-size:12.5px;background:#fff}
+th,td{border:1px solid var(--border);padding:5px 8px;text-align:left;white-space:nowrap}
+th{background:var(--header);position:sticky;top:0;font-weight:700;cursor:default;z-index:1}
+tbody tr:nth-child(even){background:#fbfbfa}
+tbody tr:hover{background:#eef2ec}
+.tablewrap{max-height:560px;overflow:auto;border:1px solid var(--border-strong);border-radius:4px}
+.badge{display:inline-block;padding:2px 8px;border-radius:3px;font-size:11px;font-weight:700}
+.b-P{background:#dcefe3;color:var(--accent-dark)}
+.b-F{background:#f7dcd7;color:var(--danger)}
+.b-FO{background:#e4e7f5;color:#3a4694}
+.b-AT{background:#faf0d0;color:var(--warning)}
+.b-{background:#efefec;color:var(--text-muted)}
+select.statusedit{font-size:12px;padding:2px 4px}
+.toolbar{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+input[type=text]{border:1px solid var(--border-strong);border-radius:4px;padding:6px 9px;font-size:13px}
+select{border:1px solid var(--border-strong);border-radius:4px;padding:6px 9px;font-size:13px}
+.qrgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.qrcard{border:1px solid var(--border);border-radius:6px;padding:10px;text-align:center;background:#fff}
+.qrcard img,.qrcard canvas{margin:0 auto}
+.qrcard p{margin:6px 0 0;font-size:11px;font-weight:600;line-height:1.3}
+.qrcard span{font-size:10px;color:var(--text-muted)}
+.barcode-section{margin-top:18px;padding-top:16px;border-top:1px solid var(--border)}
+.barcodegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.barcodecard{border:1px dashed #bfc3bd;border-radius:4px;padding:6px 8px;text-align:center;background:#fff;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.barcodecard svg{display:block;max-width:100%;height:42px}
+.barcodecard .barcode-id{font-size:10px;font-weight:700;letter-spacing:.08em;color:#333;margin-top:1px}
+@media print{
+  #printarea .barcodegrid{display:grid !important;grid-template-columns:repeat(4,45mm) !important;gap:2mm !important;align-items:start}
+  #printarea .barcodecard{width:45mm;height:16mm;min-height:16mm;padding:1.2mm 1.5mm;border:0.2mm dashed #aaa;border-radius:1mm;break-inside:avoid;page-break-inside:avoid}
+  #printarea .barcodecard svg{width:41mm !important;height:10mm !important}
+  #printarea .barcodecard .barcode-id{font-size:7pt;margin-top:0}
+}
+
+.muted{color:var(--text-muted);font-size:12px}
+.pill{font-size:11px;background:var(--header);border-radius:12px;padding:3px 10px}
+.pill.ok{background:#dcefe3;color:var(--accent-dark)}
+.pill.warn{background:#faf0d0;color:var(--warning)}
+.scanmode{display:flex;gap:8px;margin-bottom:14px}
+.scanmodebtn{padding:6px 12px;border-radius:16px;font-size:12px}
+.scanmodebtn.active{background:var(--accent);color:#fff;border-color:var(--accent-dark)}
+input#code-input{font-size:16px;padding:10px 12px;width:100%;max-width:420px;border:2px solid var(--border-strong);border-radius:6px}
+input#code-input:focus{border-color:var(--accent);outline:none}
+textarea{font-family:inherit;font-size:12.5px;border:1px solid var(--border-strong);border-radius:4px;padding:8px;width:100%;resize:vertical}
+.importlog{max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:4px;padding:8px;font-size:12px;margin-top:10px;background:#fafafa}
+.importlog div{padding:2px 0;border-bottom:1px solid #eee}
+@media print{
+  header,.tabs,.toolbar,#qr-reader,.statgrid,.no-print{display:none !important}
+  .panel{display:none !important}
+  #printarea{display:block !important}
+}
+#printarea{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Presenca KN</h1>
+    <div class="datebox">
+      Data <input type="date" id="datepick">
+      <span id="savedhint" class="pill">carregando…</span>
+    </div>
+  </header>
+
+  <div class="tabs no-print">
+    <button class="tab active" data-tab="scan">Bater presenca</button>
+    <button class="tab" data-tab="sheet">Planilha</button>
+    <button class="tab" data-tab="qr">Codigos QR</button>
+    <button class="tab" data-tab="import">Importar folgas</button>
+  </div>
+
+  <div class="statgrid no-print">
+    <div class="stat"><b id="st-total">0</b><span>Colaboradores</span></div>
+    <div class="stat"><b id="st-p">0</b><span>Presentes</span></div>
+    <div class="stat"><b id="st-f">0</b><span>Faltas</span></div>
+    <div class="stat"><b id="st-fo">0</b><span>Folgas</span></div>
+    <div class="stat"><b id="st-at">0</b><span>Atrasos</span></div>
+    <div class="stat"><b id="st-pend">0</b><span>Pendentes</span></div>
+  </div>
+
+  <div id="panel-scan" class="panel active">
+    <div class="card">
+      <div class="row" style="margin-bottom:12px">
+        <button id="btn-start" class="primary">Ligar camera</button>
+        <button id="btn-stop" disabled>Desligar camera</button>
+        <span class="muted">Aponte o QR ou o codigo de barras do colaborador para a camera do celular ou notebook.</span>
+      </div>
+      <div id="qr-reader"></div>
+      <div id="scan-confirm" class="confirm"></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <p style="margin:0 0 6px;font-weight:700;font-size:13px">Leitor de codigo (USB ou manual)</p>
+      <p class="muted" style="margin:0 0 10px">Funciona com um leitor de codigo de barras/QR USB (ele digita como um teclado) ou digitando o ID e apertando Enter.</p>
+      <input type="text" id="code-input" placeholder="Bipe o leitor ou digite o ID e pressione Enter" autocomplete="off">
+    </div>
+    <div class="card" style="margin-top:14px">
+      <p style="margin:0 0 8px;font-weight:700;font-size:13px">Ultimos registros</p>
+      <div id="scan-log" class="muted">Nenhum registro nesta sessao ainda.</div>
+    </div>
+  </div>
+
+  <div id="panel-sheet" class="panel">
+    <div class="toolbar">
+      <input type="text" id="sheet-search" placeholder="Buscar por nome ou ID">
+      <select id="sheet-coord"></select>
+      <select id="sheet-status">
+        <option value="">Todos os status</option>
+        <option value="P">Presente</option>
+        <option value="F">Falta</option>
+        <option value="FO">Folga</option>
+        <option value="AT">Atraso</option>
+        <option value="__vazio__">Sem registro</option>
+      </select>
+      <button id="btn-export">Exportar CSV</button>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Nome</th><th>Coordenador</th><th>Escala completa</th><th>Turno</th><th>Horario</th><th>Status</th><th>Hora</th>
+          </tr>
+        </thead>
+        <tbody id="sheet-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="panel-qr" class="panel">
+    <div class="toolbar">
+      <input type="text" id="qr-search" placeholder="Buscar por nome ou ID">
+      <button id="btn-gen-qr" class="primary">Gerar codigos QR</button>
+      <button id="btn-print-qr">Imprimir QR</button>
+      <span class="muted" id="qr-hint">Gere os codigos uma vez e imprima para distribuir aos colaboradores.</span>
+    </div>
+    <div id="qr-grid" class="qrgrid"></div>
+
+    <div class="barcode-section">
+      <div class="toolbar">
+        <button id="btn-gen-barcode" class="primary">Gerar etiquetas de barras</button>
+        <button id="btn-print-barcode">Imprimir etiquetas</button>
+        <span class="muted" id="barcode-hint">Etiqueta pequena: somente o ID/Groot ID no CODE 128.</span>
+      </div>
+      <div id="barcode-grid" class="barcodegrid"></div>
+    </div>
+  </div>
+
+  <div id="panel-import" class="panel">
+    <div class="card">
+      <p style="margin:0 0 6px;font-weight:700;font-size:13px">Importar folgas em lote</p>
+      <p class="muted" style="margin:0 0 10px">
+        Cole abaixo uma lista no formato <b>ID,dd/mm/aaaa</b> (uma linha por folga) e clique em Importar.
+        Isso marca FO para cada colaborador na data indicada, em qualquer mes, sem precisar trocar a data manualmente la em cima.
+        Se voce tem o calendario de folgas em imagem/foto, envie essa imagem na conversa com o Claude que ele le e gera essa lista pra colar aqui.
+      </p>
+      <textarea id="import-text" rows="8" placeholder="149367,05/09/2026&#10;2636281,12/09/2026&#10;502018,20/10/2026"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button id="btn-import" class="primary">Importar</button>
+        <span class="muted" id="import-status"></span>
+      </div>
+      <div id="import-log" class="importlog" style="display:none"></div>
+    </div>
+  </div>
+
+  <div id="printarea"></div>
+</div>
+
+<script id="emp-data" type="application/json">
+[{"id":"149367","nome":"Adriano Pereira Pires","coordenador":"MARCELO MAGALHÂES","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2636281","nome":"Agatha Fernanda Saluci da Cruz","coordenador":"MARIO SILVA","turno":"G1","horario":"13:00","escala":"SVC - G1 - 13H / 17H / 18H / 22H48"},{"id":"502018","nome":"ALAN JORGE CORREIA CARVALHO","coordenador":"JONATHAN LOUVISI","turno":"C4","horario":"05:00","escala":"SVC - C4 -05H / 09H / 10H / 14H48"},{"id":"2411551","nome":"Alessandra de carvalho Teixeira carlos","coordenador":"FILIPI DA MATA","turno":"G4","horario":"13:00","escala":"SVC - G4 - 13H / 17H / 18H / 22H48"},{"id":"2613464","nome":"Aline do Carmo Olivera","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2613840","nome":"Aline Rodrigues Sousa dos Santos","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2613465","nome":"Alisson Reis Cardoso da Silva","coordenador":"JONATHAN LOUVISI","turno":"C1","horario":"05:00","escala":"SVC - C1 - 05H / 09H / 10H / 14H48"},{"id":"2466695","nome":"Allan Jackson Alves Costa","coordenador":"JONATHAN LOUVISI","turno":"C4","horario":"05:00","escala":"SVC - C4 -05H / 09H / 10H / 14H48"},{"id":"2457900","nome":"Allison Phelip Lima Da Silva","coordenador":"MARCELO MAGALHÂES","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2180394","nome":"ALOYZIO MARTINS DE SOUZA FILHO","coordenador":"JONATHAN LOUVISI","turno":"C2","horario":"05:00","escala":"SVC - C2 - 05H / 09H / 10H / 14H48"},{"id":"2503074","nome":"Amanda de Souza da Silva Braz","coordenador":"DYENIS MENDES","turno":"C3","horario":"05:00","escala":"SVC - C3 - 05H / 09H / 10H / 14H48"},{"id":"2111876","nome":"Amanda de Vasconcelos Teixeira","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2550358","nome":"Amanda faria Machado Camilo","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2415948","nome":"Ana Alexia Silva da paixão","coordenador":"MARIO SILVA","turno":"A3","horario":"14:00","escala":"SVC - A3 - 14H / 18H / 19H / 23H48"},{"id":"265236","nome":"Ana beatriz da Silva","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"1875241","nome":"Ana Carolina da Silva Torres","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2462943","nome":"Ana Carolina Maroz de Oliveira","coordenador":"EDIO SANTOS","turno":"C4","horario":"06:00","escala":"SVC - C4 - 06H / 10H / 11H / 15H48"},{"id":"2096185","nome":"Ana carolina monteiro da silva","coordenador":"MARCELO MAGALHÂES","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2405168","nome":"Ana Caroline Rodrigues da Costa","coordenador":"ADNILSON TAVARES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2613441","nome":"Ana Clara Canário França","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2636251","nome":"Ana Luiza Muniz Santana","coordenador":"FILIPI DA MATA","turno":"G3","horario":"13:00","escala":"SVC - G3 - 13H / 17H / 18H / 22H48"},{"id":"2503267","nome":"Anderson Detrano Nunes","coordenador":"FILIPI DA MATA","turno":"A4","horario":"14:00","escala":"SVC - A4 - 14H / 18H / 19H / 23H48"},{"id":"2615451","nome":"André Luiz Costa Ansel","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2613764","nome":"André Luiz de Lima","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2564913","nome":"André Luiz de Oliveira Francisco","coordenador":"MARIANA BERNARDES","turno":"C3","horario":"05:00","escala":"SVC - C3 - 05H / 09H / 10H / 14H48"},{"id":"2464181","nome":"Andre Roberto Ladislau melo","coordenador":"JONATHAN LOUVISI","turno":"C2","horario":"05:00","escala":"SVC - C2 - 05H / 09H / 10H / 14H48"},{"id":"1926310","nome":"Andreia Santiago Teixeira","coordenador":"MARIO SILVA","turno":"G4","horario":"13:00","escala":"SVC - G4 - 13H / 17H / 18H / 22H48"},{"id":"2500229","nome":"Andreza de França Martins","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2503268","nome":"Anna Livia Almeida da Silva","coordenador":"MARIO SILVA","turno":"G2","horario":"13:00","escala":"SVC - G2 - 13H / 17H / 18H / 22H48"},{"id":"2202292","nome":"Antônio Carlos Filano da Silva","coordenador":"EDIO SANTOS","turno":"C4","horario":"06:00","escala":"SVC - C4 - 06H / 10H / 11H / 15H48"},{"id":"2452467","nome":"Aparecida Melane Sales da Silva","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2405174","nome":"Ariana Souza Santos porto","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2650502","nome":"Aprigio de souza Lira","coordenador":"EDIO SANTOS","turno":"C4","horario":"05:00","escala":"SVC - C4 - 06H / 10H / 11H / 15H48"},{"id":"2564930","nome":"Beatriz da Silva Gonçalves","coordenador":"EDIO SANTOS","turno":"C3","horario":"06:00","escala":"SVC - C3 - 06H / 10H / 11H / 15H48"},{"id":"2411554","nome":"Beatriz Germano da Silva Araújo","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"1967182","nome":"Augusto Lourenço Ferreira","coordenador":"JONATHAN LOUVISI","turno":"C3","horario":"05:00","escala":"SVC - C3 - 05H / 09H / 10H / 14H48"},{"id":"2613469","nome":"Beatriz manso ribeiro de Almeida","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2564847","nome":"Bianca Regina Ferreira de Meira Lima Campos","coordenador":"EDIO SANTOS","turno":"C3","horario":"06:00","escala":"SVC - C3 - 06H / 10H / 11H / 15H48"},{"id":"2613453","nome":"Beatriz Santos Silva","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2315963","nome":"Braian de Jesus Soares Rodrigues","coordenador":"FILIPI DA MATA","turno":"G3","horario":"13:00","escala":"SVC - G3 - 13H / 17H / 18H / 22H48"},{"id":"2542080","nome":"Bianca Teodoro de Souza Nascimento","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2629218","nome":"Bruna Caroline Mendonça sponton","coordenador":"MARIO SILVA","turno":"G2","horario":"13:00","escala":"SVC - G2 - 13H / 17H / 18H / 22H48"},{"id":"2503062","nome":"Bruna Cristina Aragao Miranda","coordenador":"JONATHAN LOUVISI","turno":"C1","horario":"06:00","escala":"SVC - C1 - 06H / 10H / 11H / 15H48"},{"id":"1902807","nome":"Breno Martins Theodoro da Silva","coordenador":"JONATHAN LOUVISI","turno":"C4","horario":"05:00","escala":"SVC - C4 -05H / 09H / 10H / 14H48"},{"id":"2076023","nome":"Bruna Gomes dos Santos.","coordenador":"MARCELO MAGALHÂES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2622029","nome":"Bruna Gomes dos Santos","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2132227","nome":"Bruno Lima","coordenador":"FILIPI DA MATA","turno":"G4","horario":"13:00","escala":"SVC - G4 - 13H / 17H / 18H / 22H48"},{"id":"2462935","nome":"Bruno Vital Pacheco Bianck","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2111748","nome":"Bruna Vitória De Souza Lima","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"1727533","nome":"Caio Thiago da Silva Martins Barbosa","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2411557","nome":"Caio vieira silva","coordenador":"MARIO SILVA","turno":"G2","horario":"13:00","escala":"SVC - G2 - 13H / 17H / 18H / 22H48"},{"id":"2503265","nome":"caíque belisario da silva campbell","coordenador":"FILIPI DA MATA","turno":"A4","horario":"14:00","escala":"SVC - A4 - 14H / 18H / 19H / 23H48"},{"id":"2040379","nome":"Camilla Castro de Souza Amaral","coordenador":"ADNILSON TAVARES","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2613459","nome":"Caio Carvalho De Lima","coordenador":"JONATHAN LOUVISI","turno":"C4","horario":"05:00","escala":"SVC - C4 -05H / 09H / 10H / 14H48"},{"id":"2613470","nome":"Carina Martins de Oliveira","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2636268","nome":"Caroline Carlos dos Santos Pinto Carvalho","coordenador":"FILIPI DA MATA","turno":"G2","horario":"13:00","escala":"SVC - G2 - 13H / 17H / 18H / 22H48"},{"id":"2500368","nome":"Carlos Eduardo de Souza","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2142140","nome":"Caroline da costa Fortunato silva","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"1858517","nome":"Cesar de Jesus dos Santos","coordenador":"JONATHAN LOUVISI","turno":"C3","horario":"05:00","escala":"SVC - C3 - 05H / 09H / 10H / 14H48"},{"id":"2415951","nome":"CHRISTIAN ANDRES ROJAS BENAVIDES","coordenador":"FILIPI DA MATA","turno":"G3","horario":"13:00","escala":"SVC - G3 - 13H / 17H / 18H / 22H48"},{"id":"2315966","nome":"Christian Barcelos Oliveira","coordenador":"MARIO SILVA","turno":"G1","horario":"13:00","escala":"SVC - G1 - 13H / 17H / 18H / 22H48"},{"id":"50345","nome":"Charles Lopes de Oliveira","coordenador":"MARCELO MAGALHÂES","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2361025","nome":"Cibele Maria Elias da Silva Sanches","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"153234","nome":"Claudia De Oliveira Torres","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2462936","nome":"Claudio Augusto dos Santos Silva","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2500194","nome":"Cleiton Dantas Andrade","coordenador":"MARIO SILVA","turno":"A1","horario":"14:00","escala":"SVC - A1 - 14H / 18H / 19H / 23H48"},{"id":"2462953","nome":"Christian haicony da Silva dos santos","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2646820","nome":"CLARICE MARIA RIBEIRO DANTAS DA SILVA","coordenador":"BRUNO NARDOTO","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2613738","nome":"CLAUDIA MARIA DE OLIVEIRA DE ALMEIDA SANTOS","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2613837","nome":"Cristiane Rodrigues lucas","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2120037","nome":"Daiana Cristina Soares Bispo Sudário","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2332315","nome":"Daniel Soares Pereira","coordenador":"MARIO SILVA","turno":"A2","horario":"13:00","escala":"SVC - A2 - 14H / 18H / 19H / 23H48"},{"id":"1964420","nome":"Danielle Andreina Mendes José","coordenador":"EDIO SANTOS","turno":"C4","horario":"06:00","escala":"SVC - C4 - 06H / 10H / 11H / 15H48"},{"id":"2503263","nome":"Daiana Ferreira Nunes","coordenador":"MARCELO MAGALHÂES","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2432555","nome":"Dandara cristina ferreira","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2613829","nome":"Dandara Nascimento André","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2405277","nome":"Davidson Almeida Maia","coordenador":"FILIPI DA MATA","turno":"G3","horario":"13:00","escala":"SVC - G3 - 13H / 17H / 18H / 22H48"},{"id":"1773088","nome":"Danilo Martins Silva Oliveira","coordenador":"MARCELO MAGALHÂES","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2114436","nome":"Davi Rosa Urbano Da Silva","coordenador":"MARCELO MAGALHÂES","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2415964","nome":"Davyse Andrade Rodrigues","coordenador":"JONATHAN LOUVISI","turno":"C1","horario":"05:00","escala":"SVC - C1 - 05H / 09H / 10H / 14H48"},{"id":"2152960","nome":"David de Souza Freitas","coordenador":"JONATHAN LOUVISI","turno":"C2","horario":"05:00","escala":"SVC - C2 - 05H / 09H / 10H / 14H48"},{"id":"2613819","nome":"Davidson Batista de Andrade","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2180396","nome":"Davyd Matias Honorato","coordenador":"JONATHAN LOUVISI","turno":"C3","horario":"05:00","escala":"SVC - C3 - 05H / 09H / 10H / 14H48"},{"id":"2556000","nome":"Deivide William de Jesus Matos","coordenador":"MARCIO MARIANO","turno":"C1","horario":"06:00","escala":"SVC - C1 - 06H / 10H / 11H / 15H48"},{"id":"2613444","nome":"Dayana Rodrigues Dos Santos","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"1729941","nome":"Douglas Ferreira Anjos","coordenador":"FILIPI DA MATA","turno":"G2","horario":"13:00","escala":"SVC - G2 - 13H / 17H / 18H / 22H48"},{"id":"2636277","nome":"Douglas Santos de Oliveira","coordenador":"FILIPI DA MATA","turno":"G2","horario":"13:00","escala":"SVC - G2 - 13H / 17H / 18H / 22H48"},{"id":"953776","nome":"Dayane de Paula e Silva","coordenador":"MARCELO MAGALHÂES","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2132324","nome":"Dulce Olinda cabral ribeiro ricio","coordenador":"EDIO SANTOS","turno":"C4","horario":"06:00","escala":"SVC - C4 - 06H / 10H / 11H / 15H48"},{"id":"2613805","nome":"Débora Cristina Cardoso Neves","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2152160","nome":"Dejailson Valerio da silva","coordenador":"JONATHAN LOUVISI","turno":"C2","horario":"05:00","escala":"SVC - C2 - 05H / 09H / 10H / 14H48"},{"id":"2303636","nome":"Eduarda de Freitas Lima","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2615447","nome":"Dryellen Almeida Pereira Cavalcanti","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2415978","nome":"Elidiane Freitas Octaviano Nieto","coordenador":"FILIPI DA MATA","turno":"G4","horario":"13:00","escala":"SVC - G4 - 13H / 17H / 18H / 22H48"},{"id":"2541170","nome":"Elisangela Ferreira da Silva","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2613742","nome":"Emilly Luiza Anastacio Xavier","coordenador":"BRUNO NARDOTO","turno":"C2","horario":"06:00","escala":"SVC - C2- 06H / 10H / 11H / 15H48"},{"id":"2462946","nome":"Ernani Junior de Paula Pinto","coordenador":"MARIO SILVA","turno":"A3","horario":"14:00","escala":"SVC - A3 - 14H / 18H / 19H / 23H48"},{"id":"2613799","nome":"Edinalva Bento da Silva","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2579679","nome":"Ester Cristina Santos de Menezes","coordenador":"MARCIO MARIANO","turno":"C2","horario":"06:00","escala":"SVC - C2- 06H / 10H / 11H / 15H48"},{"id":"2550382","nome":"Euzilene vieira costa","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2542079","nome":"Edmilson Silva de Freitas","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"1921710","nome":"Eduardo Junior da Silva Araujo","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2646676","nome":"ERICA ALENCAR AMANCIO DE BRITO","coordenador":"MARIANA BERNARDES","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"1782237","nome":"Ewerton nascimento da Silva","coordenador":"MARCIO MARIANO","turno":"G3","horario":"23:00","escala":"SVC - G3 - 23H / 03H / 04H / 08H48"},{"id":"2195292","nome":"Fabiana dos Santos Guarda","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2613841","nome":"Esteffane Santana","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2613744","nome":"Evanice da silva ferreira","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2613767","nome":"Evelyn Souza de Oliveira","coordenador":"MARCELO MAGALHÂES","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2630464","nome":"Fabricio Goncalves de Oliveira","coordenador":"MARIO SILVA","turno":"G3","horario":"13:00","escala":"SVC - G3 - 13H / 17H / 18H / 22H48"},{"id":"1312932","nome":"Fátima Luana da Silva Pires","coordenador":"ADNILSON TAVARES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2405384","nome":"Fernando da Silva Ferreira","coordenador":"ADNILSON TAVARES","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2160320","nome":"Everton marcio dos santos","coordenador":"BRUNO NARDOTO","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2579647","nome":"Fábio Alves de Farias","coordenador":"JONATHAN LOUVISI","turno":"C4","horario":"05:00","escala":"SVC - C4 -05H / 09H / 10H / 14H48"},{"id":"2564890","nome":"Flavia do nascimento Souza","coordenador":"MARCIO MARIANO","turno":"C2","horario":"06:00","escala":"SVC - C2- 06H / 10H / 11H / 15H48"},{"id":"2613739","nome":"Flávia Martins Guimarães Agostinho","coordenador":"EDIO SANTOS","turno":"C3","horario":"06:00","escala":"SVC - C3 - 06H / 10H / 11H / 15H48"},{"id":"2613834","nome":"Fábio Henrique da silva peres","coordenador":"BRUNO NARDOTO","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"1926339","nome":"Fábio Pereira Henrique Santos","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"1858520","nome":"Fernando dos Santos Ferreira","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2613748","nome":"Filipe Mendes da Silva","coordenador":"BRUNO NARDOTO","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2177221","nome":"Flavia Miguel Dos Santos","coordenador":"BRUNO NARDOTO","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2613833","nome":"Flavio dos Santos Mesquita","coordenador":"JONATHAN LOUVISI","turno":"C2","horario":"05:00","escala":"SVC - C2 - 05H / 09H / 10H / 14H48"},{"id":"2213638","nome":"Gabriel de Oliveira Silva","coordenador":"DYENIS MENDES","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2613832","nome":"Francileide Valentim de Lima","coordenador":"BRUNO NARDOTO","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2555924","nome":"Fúlvio Heleno Sanches de Lima","coordenador":"JONATHAN LOUVISI","turno":"C3","horario":"05:00","escala":"SVC - C3 - 05H / 09H / 10H / 14H48"},{"id":"2613776","nome":"Gabriel Silva Nicolau","coordenador":"MARCIO MARIANO","turno":"G2","horario":"23:00","escala":"SVC - G2 - 23H / 03H / 04H / 08H48"},{"id":"2613759","nome":"Gabriel da cruz machado","coordenador":"BRUNO NARDOTO","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2474808","nome":"Gabriella Navarro de Magalhães Brandão","coordenador":"EDIO SANTOS","turno":"C4","horario":"06:00","escala":"SVC - C4 - 06H / 10H / 11H / 15H48"},{"id":"2552983","nome":"Gabriella pessoa de Lima da Conceição","coordenador":"FILIPI DA MATA","turno":"G4","horario":"13:00","escala":"SVC - G4 - 13H / 17H / 18H / 22H48"},{"id":"2555971","nome":"Gessica Pereira de Santana Machado","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2613788","nome":"Giovana Botelho Barreto","coordenador":"EDIO SANTOS","turno":"C3","horario":"06:00","escala":"SVC - C3 - 06H / 10H / 11H / 15H48"},{"id":"2364210","nome":"Gisele do Nascimento Castro","coordenador":"MARIO SILVA","turno":"G2","horario":"13:00","escala":"SVC - G2 - 13H / 17H / 18H / 22H48"},{"id":"2132294","nome":"Glauciene Silva de Sales","coordenador":"BRUNO NARDOTO","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2329964","nome":"Gracy Kelly Rodrigues Remer","coordenador":"MARIO SILVA","turno":"G3","horario":"13:00","escala":"SVC - G3 - 13H / 17H / 18H / 22H48"},{"id":"2413275","nome":"Graltiele Gonzaga de Araújo","coordenador":"FILIPI DA MATA","turno":"G4","horario":"13:00","escala":"SVC - G4 - 13H / 17H / 18H / 22H48"},{"id":"2613745","nome":"Guaraciara Seciliano","coordenador":"EDIO SANTOS","turno":"C3","horario":"06:00","escala":"SVC - C3 - 06H / 10H / 11H / 15H48"},{"id":"2114438","nome":"Guilherme Davi Macedo de Souza","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2411565","nome":"Nathali Souza Ferreira","coordenador":"MARIO SILVA","turno":"G1","horario":"13:00","escala":"SVC - G1 - 13H / 17H / 18H / 22H48"},{"id":"2503277","nome":"Gustavo dos santos soares","coordenador":"MARIO SILVA","turno":"A3","horario":"14:00","escala":"SVC - A3 - 14H / 18H / 19H / 23H48"},{"id":"2177157","nome":"Gustavo Gomes Castro","coordenador":"ALINE ODOM","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2613843","nome":"Heber Dos santos lima bastos","coordenador":"EDIO SANTOS","turno":"C3","horario":"06:00","escala":"SVC - C3 - 06H / 10H / 11H / 15H48"},{"id":"2550414","nome":"Heloísa Silva","coordenador":"MARIO SILVA","turno":"G1","horario":"13:00","escala":"SVC - G1 - 13H / 17H / 18H / 22H48"},{"id":"2613750","nome":"Gabriel de Araujo Sanches","coordenador":"BRUNO NARDOTO","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2564929","nome":"Hugo Oliveira Monsores","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2613735","nome":"Gabriel Domingos Chalef Cruz","coordenador":"MARIANA BERNARDES","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2636285","nome":"Indiara Miranda Perez","coordenador":"DYENIS MENDES","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"366639","nome":"Isabella de Sousa Fonseca","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2613756","nome":"Isabelly Figueredo de Jesus","coordenador":"MARIO SILVA","turno":"A3","horario":"14:00","escala":"SVC - A3 - 14H / 18H / 19H / 23H48"},{"id":"2315970","nome":"Jackeline da Conceição dos santos de Oliveira","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2464094","nome":"Jalos Alexandre dos Santos de Jesus","coordenador":"MARIO SILVA","turno":"A4","horario":"14:00","escala":"SVC - A4 - 14H / 18H / 19H / 23H48"},{"id":"2613753","nome":"Janaina de lima Araújo","coordenador":"MARIO SILVA","turno":"A1","horario":"14:00","escala":"SVC - A1 - 14H / 18H / 19H / 23H48"},{"id":"2202370","nome":"Janiel Bezerra da Silva","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2500203","nome":"Jaqueline de Andrade dos Santos","coordenador":"EDIO SANTOS","turno":"C4","horario":"06:00","escala":"SVC - C4 - 06H / 10H / 11H / 15H48"},{"id":"2503075","nome":"Jaqueline Lopes Barbosa da Silva","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2303635","nome":"Gabriel Procópio Da Silva","coordenador":"JONATHAN LOUVISI","turno":"C2","horario":"05:00","escala":"SVC - C2 - 05H / 09H / 10H / 14H48"},{"id":"2503073","nome":"Jennifer Crystina Souza da Silva","coordenador":"MARCIO MARIANO","turno":"C1","horario":"06:00","escala":"SVC - C1 - 06H / 10H / 11H / 15H48"},{"id":"2503266","nome":"Jessica Mendes Pessanha Almeida","coordenador":"ADNILSON TAVARES","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2613451","nome":"Joana Dias Salomão Santos do Nascimento","coordenador":"ADNILSON TAVARES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2613445","nome":"João Marcos da Silva Magalhães","coordenador":"EDIO SANTOS","turno":"C3","horario":"06:00","escala":"SVC - C3 - 06H / 10H / 11H / 15H48"},{"id":"2613461","nome":"João Paulo da Silva","coordenador":"MARCIO MARIANO","turno":"C1","horario":"06:00","escala":"SVC - C1 - 06H / 10H / 11H / 15H48"},{"id":"2503275","nome":"Joao Victor da Silva Alves","coordenador":"MARIO SILVA","turno":"G4","horario":"13:00","escala":"SVC - G4 - 13H / 17H / 18H / 22H48"},{"id":"2613798","nome":"joão victor jimenes leitão","coordenador":"MARCIO MARIANO","turno":"C1","horario":"06:00","escala":"SVC - C1 - 06H / 10H / 11H / 15H48"},{"id":"333082","nome":"Joice Vieira da Silva","coordenador":"MARCIO MARIANO","turno":"C1","horario":"06:00","escala":"SVC - C1 - 06H / 10H / 11H / 15H48"},{"id":"2500268","nome":"Jonas William Souza do Nascimento","coordenador":"JONATHAN LOUVISI","turno":"C1","horario":"05:00","escala":"SVC - C1 - 05H / 09H / 10H / 14H48"},{"id":"2613462","nome":"Gabriel Souza Alves","coordenador":"JONATHAN LOUVISI","turno":"C2","horario":"05:00","escala":"SVC - C2 - 05H / 09H / 10H / 14H48"},{"id":"2646655","nome":"GEOVANA GRASIELLY XAVIER MATOS","coordenador":"MARIANA BERNARDES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2315926","nome":"Jorge Alberto Silva Santos Junior","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2052361","nome":"José Roberto Ferreira Junior","coordenador":"JONATHAN LOUVISI","turno":"C1","horario":"05:00","escala":"SVC - C1 - 05H / 09H / 10H / 14H48"},{"id":"1967457","nome":"Josimar Teixeira Rodrigues","coordenador":"EDIO SANTOS","turno":"C3","horario":"06:00","escala":"SVC - C3 - 06H / 10H / 11H / 15H48"},{"id":"2613807","nome":"Joyce do nascimento Vieira","coordenador":"MARCIO MARIANO","turno":"C1","horario":"06:00","escala":"SVC - C1 - 06H / 10H / 11H / 15H48"},{"id":"2500201","nome":"Joyce Sampaio dos Santos","coordenador":"MARIO SILVA","turno":"G1","horario":"13:00","escala":"SVC - G1 - 13H / 17H / 18H / 22H48"},{"id":"2412983","nome":"Juan Alexandre Carvalho da Silva","coordenador":"ADNILSON TAVARES","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2177223","nome":"Júlia Célia Moura Da Silva","coordenador":"EDIO SANTOS","turno":"C3","horario":"06:00","escala":"SVC - C3 - 06H / 10H / 11H / 15H48"},{"id":"2613813","nome":"Julia souza de Freitas Valle","coordenador":"MARCIO MARIANO","turno":"C1","horario":"06:00","escala":"SVC - C1 - 06H / 10H / 11H / 15H48"},{"id":"2613452","nome":"Guilherme Do Nascimento Vianna","coordenador":"JONATHAN LOUVISI","turno":"C2","horario":"05:00","escala":"SVC - C2 - 05H / 09H / 10H / 14H48"},{"id":"437219","nome":"Ronei Franklin da Silva","coordenador":"ADNILSON TAVARES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2636261","nome":"Hilary Alcantara da Silva","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2374589","nome":"Juliana Rodrigues de Campos christovao","coordenador":"MARIO SILVA","turno":"G1","horario":"13:00","escala":"SVC - G1 - 13H / 17H / 18H / 22H48"},{"id":"2462938","nome":"Juliane Silva Gouvea","coordenador":"FILIPI DA MATA","turno":"A2","horario":"14:00","escala":"SVC - A2 - 14H / 18H / 19H / 23H48"},{"id":"2464182","nome":"Kaique pereira de lima","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2155614","nome":"Kaique Victorio Dos Santos","coordenador":"MARIO SILVA","turno":"A3","horario":"14:00","escala":"SVC - A3 - 14H / 18H / 19H / 23H48"},{"id":"2500196","nome":"Karina da Silva Gouvêa","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2109434","nome":"Kauane da Silva Francisco Sousa de Sena","coordenador":"MARCIO MARIANO","turno":"C1","horario":"06:00","escala":"SVC - C1 - 06H / 10H / 11H / 15H48"},{"id":"2613733","nome":"KEROLAYNNE BEATRYZ FERREIRA DE LIMA","coordenador":"MARCIO MARIANO","turno":"C1","horario":"06:00","escala":"SVC - C1 - 06H / 10H / 11H / 15H48"},{"id":"2115602","nome":"Laís Carneiro Demetrio","coordenador":"MARIO SILVA","turno":"G1","horario":"13:00","escala":"SVC - G1 - 13H / 17H / 18H / 22H48"},{"id":"2613447","nome":"Lais Costa Dos Reis","coordenador":"MARCIO MARIANO","turno":"C2","horario":"06:00","escala":"SVC - C2- 06H / 10H / 11H / 15H48"},{"id":"2613755","nome":"Lara Silva da Costa","coordenador":"MARCIO MARIANO","turno":"C2","horario":"06:00","escala":"SVC - C2- 06H / 10H / 11H / 15H48"},{"id":"2613816","nome":"Larissa Adryelle Anastacio Da Silva Dos Reis","coordenador":"MARCIO MARIANO","turno":"C2","horario":"06:00","escala":"SVC - C2- 06H / 10H / 11H / 15H48"},{"id":"2202430","nome":"Larissa Rodrigues Leoncio da Silva","coordenador":"ADNILSON TAVARES","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2550625","nome":"Larroana Lima Simões","coordenador":"MARIO SILVA","turno":"A1","horario":"14:00","escala":"SVC - A1 - 14H / 18H / 19H / 23H48"},{"id":"2613463","nome":"Leandro Bastos Duarte","coordenador":"MARCIO MARIANO","turno":"C2","horario":"06:00","escala":"SVC - C2- 06H / 10H / 11H / 15H48"},{"id":"144496","nome":"leiveti de lima sandes","coordenador":"MARCIO MARIANO","turno":"C2","horario":"06:00","escala":"SVC - C2- 06H / 10H / 11H / 15H48"},{"id":"2555943","nome":"Leonardo Clementino de Souza","coordenador":"EDIO SANTOS","turno":"C2","horario":"06:00","escala":"SVC - C2- 06H / 10H / 11H / 15H48"},{"id":"1886657","nome":"Leonardo José da Silva e Silva","coordenador":"ADNILSON TAVARES","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2613793","nome":"Igor Nascimento de sousa","coordenador":"JONATHAN LOUVISI","turno":"C2","horario":"05:00","escala":"SVC - C2 - 05H / 09H / 10H / 14H48"},{"id":"2500228","nome":"Letícia da Silva Gonçalves","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2550354","nome":"Levi De Sousa Oliveira","coordenador":"MARCIO MARIANO","turno":"C2","horario":"06:00","escala":"SVC - C2- 06H / 10H / 11H / 15H48"},{"id":"2214101","nome":"Lívia de Souza Lima","coordenador":"MARCIO MARIANO","turno":"C2","horario":"06:00","escala":"SVC - C2- 06H / 10H / 11H / 15H48"},{"id":"2500225","nome":"Lorane Aguiar de Maria","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2462930","nome":"Lorrainy Caroliny Oliveira Martins de Andrade","coordenador":"ADNILSON TAVARES","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2613826","nome":"Luan da Cruz Costa","coordenador":"MARCIO MARIANO","turno":"C2","horario":"06:00","escala":"SVC - C2- 06H / 10H / 11H / 15H48"},{"id":"2564924","nome":"Luana Arouxa Coutinho de Sousa","coordenador":"EDIO SANTOS","turno":"C3","horario":"06:00","escala":"SVC - C3 - 06H / 10H / 11H / 15H48"},{"id":"2416010","nome":"Luana da Silva dos Santos","coordenador":"ALINE ODOM","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2613818","nome":"Luana Pires de Castro Freitas","coordenador":"EDIO SANTOS","turno":"C4","horario":"06:00","escala":"SVC - C4 - 06H / 10H / 11H / 15H48"},{"id":"2613831","nome":"Lucas dos Santos Silva","coordenador":"EDIO SANTOS","turno":"C4","horario":"06:00","escala":"SVC - C4 - 06H / 10H / 11H / 15H48"},{"id":"2416028","nome":"Lucas Freitas Lima da silva","coordenador":"MARIO SILVA","turno":"G2","horario":"13:00","escala":"SVC - G2 - 13H / 17H / 18H / 22H48"},{"id":"2613802","nome":"Lucas Rangel Samuel","coordenador":"EDIO SANTOS","turno":"C4","horario":"06:00","escala":"SVC - C4 - 06H / 10H / 11H / 15H48"},{"id":"2503274","nome":"Lucas Raphael Brandão de Araújo","coordenador":"FILIPI DA MATA","turno":"A2","horario":"14:00","escala":"SVC - A2 - 14H / 18H / 19H / 23H48"},{"id":"2184237","nome":"Jeferson Rosa Queiroz","coordenador":"JONATHAN LOUVISI","turno":"C4","horario":"05:00","escala":"SVC - C4 -05H / 09H / 10H / 14H48"},{"id":"2613835","nome":"Luis paulo Ferreira de Lima dos Santos","coordenador":"ADNILSON TAVARES","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2202450","nome":"Luís Rodrigues","coordenador":"MARCIO MARIANO","turno":"G4","horario":"23:00","escala":"SVC - G4 - 23H / 03H / 04H / 08H48"},{"id":"2452468","nome":"Luiz Carlos Anselmo de Oliveira","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2550417","nome":"Luiz Diogo Mairink","coordenador":"EDIO SANTOS","turno":"C3","horario":"06:00","escala":"SVC - C3 - 06H / 10H / 11H / 15H48"},{"id":"2646658","nome":"JOANA DARC AUD","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2613801","nome":"Magno Igor de Melo Ferreira","coordenador":"ADNILSON TAVARES","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2613828","nome":"Marcellyn Vitória dos Santos","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2256588","nome":"Marcilene do nascimento Basílio","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2340930","nome":"Marcilene vitória da Silva Miranda","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2303597","nome":"Jonathan Carlos Dias de Paula","coordenador":"JONATHAN LOUVISI","turno":"C4","horario":"05:00","escala":"SVC - C4 -05H / 09H / 10H / 14H48"},{"id":"2503269","nome":"Marcio Jesus paixao","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2474760","nome":"Jonathan Luiz Marques do Nascimento","coordenador":"JONATHAN LOUVISI","turno":"C4","horario":"05:00","escala":"SVC - C4 -05H / 09H / 10H / 14H48"},{"id":"2111743","nome":"Juliana Conceição de Azevedo","coordenador":"MARIANA BERNARDES","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"335409","nome":"Marcos Aurélio dos Santos correia","coordenador":"JONATHAN LOUVISI","turno":"C1","horario":"05:00","escala":"SVC - C1 - 05H / 09H / 10H / 14H48"},{"id":"2504319","nome":"Juliana da Silva Benevides","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2500269","nome":"Marcos Vitor Moreira Gonçalves","coordenador":"JONATHAN LOUVISI","turno":"C1","horario":"05:00","escala":"SVC - C1 - 05H / 09H / 10H / 14H48"},{"id":"2044261","nome":"Maria Eduarda da Costa Leal","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2613765","nome":"Maria Eduarda Ferreira Almeida da Silva","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2613442","nome":"Maria Eduarda Ramos de Souza","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2613817","nome":"Maria Eduarda Rezende geraldelle","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2374587","nome":"Maria Luiza Assis Eugênio","coordenador":"MARIO SILVA","turno":"G1","horario":"13:00","escala":"SVC - G1 - 13H / 17H / 18H / 22H48"},{"id":"2315990","nome":"Mariana do Nascimento militao","coordenador":"FILIPI DA MATA","turno":"G3","horario":"13:00","escala":"SVC - G3 - 13H / 17H / 18H / 22H48"},{"id":"2503063","nome":"Mariana Marques Barbosa dos Reis","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2303626","nome":"Mariana Mendes de Lima Santos","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2500200","nome":"Juliana de Souza Matheus","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2646649","nome":"KETLEN GODOY MUNIZ VIANA DA SILVA","coordenador":"BRUNO NARDOTO","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2503272","nome":"mario alberto vieira junior","coordenador":"MARCIO MARIANO","turno":"G1","horario":"23:00","escala":"SVC - G1 - 23H / 03H / 04H / 08H48"},{"id":"2613796","nome":"Maristela da Silva","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2613792","nome":"Marta Gomes da Silva","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2646651","nome":"LAYLA VIEIRA DA SILVA","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2556002","nome":"Matheus de Lima Reis Pinheiro","coordenador":"MARCIO MARIANO","turno":"C1","horario":"06:00","escala":"SVC - C1 - 06H / 10H / 11H / 15H48"},{"id":"2613458","nome":"Mayara Souza De Andrade","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2211403","nome":"Micael Marins souto","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2500177","nome":"Michel dos Santos da Silva","coordenador":"FILIPI DA MATA","turno":"A3","horario":"14:00","escala":"SVC - A3 - 14H / 18H / 19H / 23H48"},{"id":"2114466","nome":"Letícia Ângelo Iglecia de Almeida","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2579659","nome":"Michelle da Silva de Mendonca","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2613754","nome":"Monique Domingos da Silva de Almeida","coordenador":"EDIO SANTOS","turno":"C4","horario":"06:00","escala":"SVC - C4 - 06H / 10H / 11H / 15H48"},{"id":"1791168","nome":"Lucila oliveira de Azevedo nascimento","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2177225","nome":"Myrela de Souza Molináro","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2550367","nome":"Natalia Francisco da Silva","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2613787","nome":"Natalia Pereira da Silva","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2329952","nome":"William Thompson de Azevedo","coordenador":"ADNILSON TAVARES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"1690680","nome":"NATIELLE BEZERRA DA SILVA","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"1967544","nome":"Luzinete Telles Teixeira Soares","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2615480","nome":"Nemicelia Rodrigues de Souza","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2503262","nome":"NICOLAS INACIO DA CONCEIÇÃO","coordenador":"MARIO SILVA","turno":"A1","horario":"14:00","escala":"SVC - A1 - 14H / 18H / 19H / 23H48"},{"id":"5487","nome":"Marcio Faria da silva","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2339737","nome":"Onildo Pereira dos Santos","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2117258","nome":"Otávio Luis Rezende Marcos","coordenador":"FILIPI DA MATA","turno":"G4","horario":"13:00","escala":"SVC - G4 - 13H / 17H / 18H / 22H48"},{"id":"2500195","nome":"Marco Aurélio Coco da Silva","coordenador":"JONATHAN LOUVISI","turno":"C3","horario":"05:00","escala":"SVC - C3 - 05H / 09H / 10H / 14H48"},{"id":"2550409","nome":"Patricia Francisca dos Santos","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2613457","nome":"Patrick michel do Nascimento Nogueira","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2177211","nome":"Marco Aurelio Dos Santos","coordenador":"JONATHAN LOUVISI","turno":"C4","horario":"05:00","escala":"SVC - C4 -05H / 09H / 10H / 14H48"},{"id":"2613777","nome":"Paulo Macedo Oliveira","coordenador":"ADNILSON TAVARES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2613821","nome":"Pedro Felipe Rodrigues Sousa Tavares Cahé","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2636288","nome":"Pedro Henrique de Souza Lima","coordenador":"EDIO SANTOS","turno":"C3","horario":"06:00","escala":"SVC - C3 - 06H / 10H / 11H / 15H48"},{"id":"2202498","nome":"Priscila Regiane Anastácio Rodrigues","coordenador":"MARIO SILVA","turno":"G1","horario":"13:00","escala":"SVC - G1 - 13H / 17H / 18H / 22H48"},{"id":"2550630","nome":"Priscila Souza da Silva Camilo","coordenador":"FILIPI DA MATA","turno":"A4","horario":"14:00","escala":"SVC - A4 - 14H / 18H / 19H / 23H48"},{"id":"2405393","nome":"Rafael da Silva exposito","coordenador":"DYENIS MENDES","turno":"A1","horario":"14:00","escala":"SVC - A1 - 14H / 18H / 19H / 23H48"},{"id":"59782","nome":"Rafael Neto De Amorim","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2613830","nome":"Rafaela de Morais lima","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2613804","nome":"Rafaela Francisco Ribeiro","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2580016","nome":"Raiani Cristini Medeiros de Jesus","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2464093","nome":"Raphael Cardoso dos Santos","coordenador":"JONATHAN LOUVISI","turno":"C1","horario":"05:00","escala":"SVC - C1 - 05H / 09H / 10H / 14H48"},{"id":"1888863","nome":"Marcos Vinicius Pereira Torres","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2413031","nome":"Raquel Natacia Souza Batista da Silva","coordenador":"ADNILSON TAVARES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"1908859","nome":"Rayane Ferreira dos Santos","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2613455","nome":"Renan bezerra de Souza","coordenador":"ADNILSON TAVARES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2613770","nome":"Rhenan Gomes Pereira","coordenador":"ADNILSON TAVARES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2315931","nome":"Rildo da Costa Laurindo","coordenador":"ADNILSON TAVARES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2452455","nome":"Mariana Milene Peçanha da Silva","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2040364","nome":"Marina Vaz da Silva","coordenador":"MARIANA BERNARDES","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2413282","nome":"Robson Vieira Pessoa","coordenador":"MARIO SILVA","turno":"G1","horario":"13:00","escala":"SVC - G1 - 13H / 17H / 18H / 22H48"},{"id":"2340663","nome":"Rodolfo Fernandes Blazio Junior","coordenador":"MARIO SILVA","turno":"G2","horario":"13:00","escala":"SVC - G2 - 13H / 17H / 18H / 22H48"},{"id":"2500217","nome":"Marta Regina da Silva Lopes","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2452473","nome":"Rogério oliveira de carvalho","coordenador":"FILIPI DA MATA","turno":"A4","horario":"14:00","escala":"SVC - A4 - 14H / 18H / 19H / 23H48"},{"id":"191212","nome":"Michel Nascimento da Conceição","coordenador":"MARIANA BERNARDES","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2613781","nome":"Roselaine Assumpção da Silva Saddock de Sá","coordenador":"ADNILSON TAVARES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2363948","nome":"Rosilene Silva dos Santos","coordenador":"ADNILSON TAVARES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2613746","nome":"Samara Valéria Medeiros de Oliveira","coordenador":"EDIO SANTOS","turno":"C4","horario":"06:00","escala":"SVC - C4 - 06H / 10H / 11H / 15H48"},{"id":"2549064","nome":"Samuel Jorge Silva Nascimento","coordenador":"ADNILSON TAVARES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2339745","nome":"Samuel Oliveira da silva","coordenador":"MARIO SILVA","turno":"A2","horario":"13:00","escala":"SVC - A2 - 14H / 18H / 19H / 23H48"},{"id":"2142235","nome":"Santhye Marambaia dos Reis Lemos","coordenador":"ADNILSON TAVARES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"1843873","nome":"Savio Carneiro da Costa","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"427668","nome":"Sergio ataide de Brito Junior","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"219347","nome":"Monique dos Santos Goudard","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2202582","nome":"Soraya Cesar Bastos","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2613763","nome":"Stefani Da Silva Astrolabio","coordenador":"ADNILSON TAVARES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2268562","nome":"Sthefany de Souza da Silva","coordenador":"DYENIS MENDES","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2613456","nome":"Sthefany Morete Conceição","coordenador":"ADNILSON TAVARES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2550375","nome":"Suzana Diniz Santos de Oliveira","coordenador":"ADNILSON TAVARES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2503264","nome":"Tamela de Souza Silva","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2315986","nome":"Tania Regina de Paula","coordenador":"FILIPI DA MATA","turno":"G3","horario":"13:00","escala":"SVC - G3 - 13H / 17H / 18H / 22H48"},{"id":"2613803","nome":"Tayane Barcelos da Silva","coordenador":"MARIO SILVA","turno":"G1","horario":"13:00","escala":"SVC - G1 - 13H / 17H / 18H / 22H48"},{"id":"2631595","nome":"Thaciane Oazem Custódio","coordenador":"FILIPI DA MATA","turno":"A2","horario":"14:00","escala":"SVC - A2 - 14H / 18H / 19H / 23H48"},{"id":"2202630","nome":"thais costa dos reis","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2546014","nome":"Thais costa rosa","coordenador":"EDIO SANTOS","turno":"C4","horario":"06:00","escala":"SVC - C4 - 06H / 10H / 11H / 15H48"},{"id":"2613758","nome":"Thais Oliveira dos Santos","coordenador":"MARIO SILVA","turno":"A3","horario":"14:00","escala":"SVC - A3 - 14H / 18H / 19H / 23H48"},{"id":"2152171","nome":"Thamyris Moreira Nunes de castro","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2555955","nome":"Nayara ribeiro de jesus","coordenador":"BRUNO NARDOTO","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2125429","nome":"Thayná Fernandes Dos Santos","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2613783","nome":"Thayná Lima dos Santos","coordenador":"MARIO SILVA","turno":"G2","horario":"13:00","escala":"SVC - G2 - 13H / 17H / 18H / 22H48"},{"id":"2303594","nome":"Thaynara Barcelos de Andrade","coordenador":"EDIO SANTOS","turno":"C4","horario":"06:00","escala":"SVC - C4 - 06H / 10H / 11H / 15H48"},{"id":"2500202","nome":"Thayza Roberta Souza dos Santos","coordenador":"FILIPI DA MATA","turno":"G3","horario":"13:00","escala":"SVC - G3 - 13H / 17H / 18H / 22H48"},{"id":"2452475","nome":"Thiago Felipe Angelo Braga","coordenador":"FILIPI DA MATA","turno":"A4","horario":"14:00","escala":"SVC - A4 - 14H / 18H / 19H / 23H48"},{"id":"2184278","nome":"Thiago Ferreira da Silva","coordenador":"MARCIO MARIANO","turno":"G3","horario":"23:00","escala":"SVC - G3 - 23H / 03H / 04H / 08H48"},{"id":"139226","nome":"Nilson de Almeida Bello","coordenador":"MARIANA BERNARDES","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"1905593","nome":"Paloma Martins da Silva","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2416105","nome":"Valdir zaria da silva do Nascimento","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2405405","nome":"Vanderson Mendes Ferreira","coordenador":"FILIPI DA MATA","turno":"A2","horario":"14:00","escala":"SVC - A2 - 14H / 18H / 19H / 23H48"},{"id":"429696","nome":"Vanderson Spinelli da Silva","coordenador":"JONATHAN LOUVISI","turno":"C1","horario":"05:00","escala":"SVC - C1 - 05H / 09H / 10H / 14H48"},{"id":"2555929","nome":"Vanessa Gabrielle silva","coordenador":"MARCIO MARIANO","turno":"C2","horario":"06:00","escala":"SVC - C2- 06H / 10H / 11H / 15H48"},{"id":"2503273","nome":"Vanessa Ribeiro da Silva","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2630402","nome":"Vânia Flores de Carvalho","coordenador":"FILIPI DA MATA","turno":"A2","horario":"14:00","escala":"SVC - A2 - 14H / 18H / 19H / 23H48"},{"id":"504003","nome":"Paula nunes de miranda","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2613747","nome":"Veronica juliano Bonavita da Silva","coordenador":"EDIO SANTOS","turno":"C4","horario":"06:00","escala":"SVC - C4 - 06H / 10H / 11H / 15H48"},{"id":"2613760","nome":"Veronica Oliveira da Silva de Melo","coordenador":"FILIPI DA MATA","turno":"G3","horario":"13:00","escala":"SVC - G3 - 13H / 17H / 18H / 22H48"},{"id":"2268567","nome":"Victor Leandro Rolemberg da Silva","coordenador":"FILIPI DA MATA","turno":"G3","horario":"13:00","escala":"SVC - G3 - 13H / 17H / 18H / 22H48"},{"id":"2503278","nome":"Victória Silveira de Oliveira Pereira","coordenador":"ADNILSON TAVARES","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2646833","nome":"PRISCILA DINIZ ALMEIDA","coordenador":"MARCELO MAGALHÂES","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2613824","nome":"Vitória da Rocha Ferreira","coordenador":"FILIPI DA MATA","turno":"G4","horario":"13:00","escala":"SVC - G4 - 13H / 17H / 18H / 22H48"},{"id":"550142","nome":"Vitória Nathalia Felipe Dias","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2457911","nome":"Vitoria Rodrigues Sousa dos Santos","coordenador":"ALINE ODOM","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"2382273","nome":"Vitória Soares do Nascimento","coordenador":"FILIPI DA MATA","turno":"G3","horario":"13:00","escala":"SVC - G3 - 13H / 17H / 18H / 22H48"},{"id":"2546034","nome":"Raquel Gabriele Silva da Conceição","coordenador":"EDIO SANTOS","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2315994","nome":"WAGNER SILVA DE OLIVEIRA","coordenador":"EDIO SANTOS","turno":"C4","horario":"06:00","escala":"SVC - C4 - 06H / 10H / 11H / 15H48"},{"id":"2613749","nome":"Wanderlei Evaristo de castro","coordenador":"FILIPI DA MATA","turno":"G4","horario":"13:00","escala":"SVC - G4 - 13H / 17H / 18H / 22H48"},{"id":"413529","nome":"Roberto Carlos Monteiro pereira","coordenador":"MARIANA BERNARDES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"337324","nome":"Wedson soares Lourenço","coordenador":"MARCIO MARIANO","turno":"G2","horario":"23:00","escala":"SVC - G2 - 23H / 03H / 04H / 08H48"},{"id":"1701964","nome":"Wendel de Souza Moreira","coordenador":"MARCIO MARIANO","turno":"G4","horario":"23:00","escala":"SVC - G4 - 23H / 03H / 04H / 08H48"},{"id":"2303646","nome":"Wendel Pereira Gonçalves","coordenador":"DYENIS MENDES","turno":"G2","horario":"08:00","escala":"SVC - G2 - 08H / 12H / 13H / 17H48"},{"id":"1921715","nome":"Weverton dos Santos Moreira","coordenador":"JONATHAN LOUVISI","turno":"C1","horario":"05:00","escala":"SVC - C1 - 05H / 09H / 10H / 14H48"},{"id":"2452442","nome":"Roberto Luiz Gomes Miranda","coordenador":"BRUNO NARDOTO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2613757","nome":"Rogério luiz Santos do Nascimento","coordenador":"ADNILSON TAVARES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2636264","nome":"Yago Lopes Santos da Silva","coordenador":"FILIPI DA MATA","turno":"G2","horario":"13:00","escala":"SVC - G2 - 13H / 17H / 18H / 22H48"},{"id":"1690679","nome":"Yan dos Santos Lemos","coordenador":"MARCIO MARIANO","turno":"G1","horario":"23:00","escala":"SVC - G1 - 23H / 03H / 04H / 08H48"},{"id":"2564842","nome":"Yasmin Rufino de Souza","coordenador":"MARCIO MARIANO","turno":"C1","horario":"06:00","escala":"SVC - C1 - 06H / 10H / 11H / 15H48"},{"id":"2405418","nome":"Yolanda dos Santos","coordenador":"ADNILSON TAVARES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2613743","nome":"Yuri Jimenes leitão","coordenador":"FILIPI DA MATA","turno":"G1","horario":"13:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2202647","nome":"Zoraide Juscelina da Costa","coordenador":"ADNILSON TAVARES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"},{"id":"2114471","nome":"Sidney Francisco Magalhaes Junior","coordenador":"MARIANA BERNARDES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2646643","nome":"ARETHA RAHYANE MARTINS CAVALCANTE AGUIAR","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2646645","nome":"FABIANA DA SILVA SANTOS","coordenador":"MARCELO MAGALHÂES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2646646","nome":"GEOVANNE DE SOUZA SOARES","coordenador":"MARIANA BERNARDES","turno":"B1","horario":"05:00","escala":"SVC - B1 - 05H / 09H / 10H / 14H48"},{"id":"2177932","nome":"Thaina Morais De Souza Paulo","coordenador":"","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"1791166","nome":"Thauana Cristina Da Silva De Almeida","coordenador":"MARIANA BERNARDES","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"1879791","nome":"Tiago da Conceicao da Silva","coordenador":"MARIANA BERNARDES","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2500226","nome":"Tiffani Julia Silva Rangel","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"2550411","nome":"Veronica Isidoro Lopes","coordenador":"MARIANA BERNARDES","turno":"B4","horario":"05:00","escala":"SVC - B4 - 05H / 09H / 10H / 14H48"},{"id":"2464179","nome":"Vinicius Ferreira da Silva","coordenador":"JONATHAN LOUVISI","turno":"C3","horario":"05:00","escala":"SVC - C3 - 05H / 09H / 10H / 14H48"},{"id":"2564834","nome":"Vivian Correa Gonçalves de Farias","coordenador":"MARCIO MARIANO","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2646661","nome":"WAGNER LEITE DA SILVA","coordenador":"MARCELO MAGALHÂES","turno":"B3","horario":"05:00","escala":"SVC - B3 - 05H / 09H / 10H / 14H48"},{"id":"2646837","nome":"TAINARA RIBEIRO DA PAIXAO","coordenador":"MARIO SILVA","turno":"G2","horario":"13:00","escala":"SVC - G2 - 13H / 17H / 18H / 22H48"},{"id":"2646839","nome":"ANA CAROLINA RIBEIRO DE FREITAS","coordenador":"FILIPI DA MATA","turno":"G2","horario":"13:00","escala":"SVC - G2 - 13H / 17H / 18H / 22H48"},{"id":"2646841","nome":"SARA DE SOUZA PEIXOTO","coordenador":"MARIO SILVA","turno":"G3","horario":"13:00","escala":"SVC - G3 - 13H / 17H / 18H / 22H48"},{"id":"2646843","nome":"ANTONIA JULIANA RIBEIRO","coordenador":"FILIPI DA MATA","turno":"G3","horario":"13:00","escala":"SVC - G3 - 13H / 17H / 18H / 22H48"},{"id":"2646847","nome":"RODRIGO FARIA FERREIRA","coordenador":"MARIO SILVA","turno":"G4","horario":"13:00","escala":"SVC - G4 - 13H / 17H / 18H / 22H48"},{"id":"2646851","nome":"SERGIO BEZERRA PONCIANO","coordenador":"FILIPI DA MATA","turno":"G1","horario":"13:00","escala":"SVC - G1 - 13H / 17H / 18H / 22H48"},{"id":"2646852","nome":"LUAN GABRIEL DOS SANTOS MONTAN","coordenador":"MARIO SILVA","turno":"G1","horario":"13:00","escala":"SVC - G1 - 13H / 17H / 18H / 22H48"},{"id":"2646853","nome":"MAYARA ALVES DE OLIVEIRA","coordenador":"FILIPI DA MATA","turno":"G1","horario":"13:00","escala":"SVC - G1 - 13H / 17H / 18H / 22H48"},{"id":"1967552","nome":"Wanderson Dos Santos Nogueira Fonseca","coordenador":"MARCELO MAGALHÂES","turno":"B2","horario":"05:00","escala":"SVC - B2 - 05H / 09H / 10H / 14H48"},{"id":"1888868","nome":"William Paulo Houtet Nascimento filho","coordenador":"JONATHAN LOUVISI","turno":"C3","horario":"05:00","escala":"SVC - C3 - 05H / 09H / 10H / 14H48"},{"id":"2040392","nome":"Marcos Vinicius Bastos dos Santos","coordenador":"DYENIS MENDES","turno":"G1","horario":"08:00","escala":"SVC - G1 - 08H / 12H / 13H / 17H48"}]
+</script>
+<script>
+(function(){
+var ALL = JSON.parse(document.getElementById('emp-data').textContent);
+var byId = {};
+ALL.forEach(function(e){ byId[e.id] = e; });
+
+var state = {}; // { id: {status, hora} }
+var currentDate = todayStr();
+var html5QrCode = null;
+var lastScan = {id:null, t:0};
+var qrGenerated = false;
+
+function todayStr(){
+  var d = new Date();
+  var mm = String(d.getMonth()+1).padStart(2,'0');
+  var dd = String(d.getDate()).padStart(2,'0');
+  return d.getFullYear()+'-'+mm+'-'+dd;
+}
+function nowTime(){
+  var d = new Date();
+  return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function storageKey(date){ return 'presenca:'+date; }
+
+function loadState(date){
+  var hint = document.getElementById('savedhint');
+  hint.textContent = 'carregando…';
+  if(!window.storage){ state = {}; hint.textContent = 'sem armazenamento'; renderAll(); return; }
+  window.storage.get(storageKey(date), false).then(function(res){
+    state = res && res.value ? JSON.parse(res.value) : {};
+    hint.textContent = 'salvo neste navegador';
+    renderAll();
+  }).catch(function(){
+    state = {};
+    hint.textContent = 'novo registro';
+    renderAll();
+  });
+}
+
+function saveState(){
+  var hint = document.getElementById('savedhint');
+  if(!window.storage){ return; }
+  window.storage.set(storageKey(currentDate), JSON.stringify(state), false).then(function(res){
+    hint.textContent = res ? 'salvo neste navegador' : 'falha ao salvar';
+  }).catch(function(){ hint.textContent = 'falha ao salvar'; });
+}
+
+function setStatus(id, status, hora){
+  state[id] = {status: status, hora: hora || ''};
+  saveState();
+  renderAll();
+}
+
+function initials(nome){
+  var p = nome.trim().split(/\s+/);
+  return ((p[0]?p[0][0]:'') + (p.length>1?p[p.length-1][0]:'')).toUpperCase();
+}
+
+// ---------- Tabs ----------
+document.querySelectorAll('.tab').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    document.querySelectorAll('.tab').forEach(function(b){b.classList.remove('active');});
+    btn.classList.add('active');
+    document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab !== 'scan' && html5QrCode && html5QrCode.isScanning){
+      stopCamera();
+    }
+    if(btn.dataset.tab === 'qr' && !qrGenerated){
+      generateQrCodes();
+    }
+    if(btn.dataset.tab === 'scan'){
+      setTimeout(function(){ codeInput && codeInput.focus(); }, 50);
+    }
+  });
+});
+
+// ---------- Date ----------
+var datepick = document.getElementById('datepick');
+datepick.value = currentDate;
+datepick.addEventListener('change', function(){
+  currentDate = datepick.value || todayStr();
+  loadState(currentDate);
+});
+
+// ---------- Camera scanning ----------
+function onScanSuccess(decodedText){
+  var id = decodedText.trim();
+  var now = Date.now();
+  if(lastScan.id === id && (now - lastScan.t) < 4000){ return; }
+  lastScan = {id:id, t:now};
+  var emp = byId[id];
+  var confirmEl = document.getElementById('scan-confirm');
+  if(!emp){
+    confirmEl.style.display = 'block';
+    confirmEl.style.borderColor = 'var(--danger)';
+    confirmEl.style.background = '#faece9';
+    confirmEl.innerHTML = '<b style="color:var(--danger)">Codigo nao reconhecido:</b> '+id;
+    return;
+  }
+  var hora = nowTime();
+  setStatus(id, 'P', hora);
+  confirmEl.style.display = 'block';
+  confirmEl.style.borderColor = 'var(--success)';
+  confirmEl.style.background = '#eaf3ee';
+  confirmEl.innerHTML = '<b>'+emp.nome+'</b><br>'+emp.coordenador+' &middot; escala '+emp.turno+'<br>Presenca registrada as '+hora;
+  prependLog(emp, hora);
+}
+
+function prependLog(emp, hora){
+  var logEl = document.getElementById('scan-log');
+  if(logEl.dataset.empty){ logEl.innerHTML=''; delete logEl.dataset.empty; }
+  var row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)';
+  row.innerHTML = '<span class="badge b-P">P '+hora+'</span><span>'+emp.nome+'</span><span class="muted">'+emp.coordenador+'</span>';
+  logEl.prepend(row);
+}
+
+function startCamera(){
+  var readerEl = document.getElementById('qr-reader');
+  html5QrCode = new Html5Qrcode('qr-reader', {
+    formatsToSupport: [
+      Html5QrcodeSupportedFormats.QR_CODE,
+      Html5QrcodeSupportedFormats.CODE_128
+    ]
+  });
+  html5QrCode.start(
+    { facingMode: 'environment' },
+    {
+      fps: 12,
+      qrbox: function(viewfinderWidth, viewfinderHeight){
+        return {
+          width: Math.floor(Math.min(viewfinderWidth * 0.88, 420)),
+          height: Math.floor(Math.min(viewfinderHeight * 0.38, 180))
+        };
+      },
+      aspectRatio: 1.777778
+    },
+    onScanSuccess,
+    function(){}
+  ).then(function(){
+    document.getElementById('btn-start').disabled = true;
+    document.getElementById('btn-stop').disabled = false;
+  }).catch(function(err){
+    document.getElementById('scan-confirm').style.display = 'block';
+    document.getElementById('scan-confirm').innerHTML = '<b style="color:var(--danger)">Nao foi possivel acessar a camera.</b> Verifique a permissao do navegador. ('+err+')';
+  });
+}
+function stopCamera(){
+  if(html5QrCode){
+    html5QrCode.stop().then(function(){
+      html5QrCode.clear();
+      document.getElementById('btn-start').disabled = false;
+      document.getElementById('btn-stop').disabled = true;
+    }).catch(function(){});
+  }
+}
+document.getElementById('btn-start').addEventListener('click', startCamera);
+document.getElementById('btn-stop').addEventListener('click', stopCamera);
+
+// ---------- Leitor de codigo USB / manual ----------
+var codeInput = document.getElementById('code-input');
+codeInput.addEventListener('keydown', function(ev){
+  if(ev.key === 'Enter'){
+    ev.preventDefault();
+    var val = codeInput.value.trim();
+    codeInput.value = '';
+    if(val){ onScanSuccess(val); }
+  }
+});
+
+// ---------- Sheet ----------
+var coordList = Array.from(new Set(ALL.filter(function(e){return e.coordenador;}).map(function(e){return e.coordenador;}))).sort();
+var coordSel = document.getElementById('sheet-coord');
+coordSel.innerHTML = '<option value="">Todos os coordenadores</option>' + coordList.map(function(c){return '<option value="'+c+'">'+c+'</option>';}).join('');
+
+function renderSheet(){
+  var search = document.getElementById('sheet-search').value.trim().toLowerCase();
+  var coordFilter = coordSel.value;
+  var statusFilter = document.getElementById('sheet-status').value;
+  var body = document.getElementById('sheet-body');
+  var rows = ALL.filter(function(e){
+    var st = state[e.id] ? state[e.id].status : '';
+    var matchSearch = !search || e.nome.toLowerCase().indexOf(search)>-1 || e.id.indexOf(search)>-1;
+    var matchCoord = !coordFilter || e.coordenador===coordFilter;
+    var matchStatus = !statusFilter || (statusFilter==='__vazio__' ? st==='' : st===statusFilter);
+    return matchSearch && matchCoord && matchStatus;
+  });
+  body.innerHTML = rows.map(function(e){
+    var rec = state[e.id] || {status:'', hora:''};
+    var badgeClass = 'b-'+(rec.status||'');
+    return '<tr>'+
+      '<td>'+e.id+'</td><td>'+e.nome+'</td><td>'+e.coordenador+'</td><td>'+e.escala+'</td><td>'+e.turno+'</td><td>'+e.horario+'</td>'+
+      '<td><select class="statusedit" data-id="'+e.id+'">'+
+        ['','P','F','FO','AT'].map(function(s){
+          return '<option value="'+s+'"'+(rec.status===s?' selected':'')+'>'+(s||'vazio')+'</option>';
+        }).join('')+
+      '</select></td>'+
+      '<td>'+(rec.hora||'')+'</td></tr>';
+  }).join('');
+  body.querySelectorAll('.statusedit').forEach(function(sel){
+    sel.addEventListener('change', function(){
+      var id = sel.dataset.id;
+      var val = sel.value;
+      setStatus(id, val, val==='P' ? nowTime() : '');
+    });
+  });
+}
+document.getElementById('sheet-search').addEventListener('input', renderSheet);
+coordSel.addEventListener('change', renderSheet);
+document.getElementById('sheet-status').addEventListener('change', renderSheet);
+
+document.getElementById('btn-export').addEventListener('click', function(){
+  var lines = ['ID,Nome,Coordenador,Escala,Turno,Horario,Status,Hora'];
+  ALL.forEach(function(e){
+    var rec = state[e.id] || {status:'', hora:''};
+    lines.push([e.id, '"'+e.nome.replace(/"/g,'""')+'"', '"'+e.coordenador+'"', '"'+e.escala+'"', e.turno, e.horario, rec.status, rec.hora].join(','));
+  });
+  var blob = new Blob([lines.join('\n')], {type:'text/csv;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'presenca_'+currentDate+'.csv';
+  a.click();
+});
+
+// ---------- QR generation ----------
+function generateQrCodes(){
+  qrGenerated = true;
+  var grid = document.getElementById('qr-grid');
+  grid.innerHTML = '';
+  document.getElementById('qr-hint').textContent = 'gerando '+ALL.length+' codigos…';
+  ALL.forEach(function(e, i){
+    var card = document.createElement('div');
+    card.className = 'qrcard';
+    card.dataset.name = e.nome.toLowerCase();
+    card.dataset.id = e.id;
+    var qrDiv = document.createElement('div');
+    card.appendChild(qrDiv);
+    var label = document.createElement('p');
+    label.textContent = e.nome;
+    card.appendChild(label);
+    var idSpan = document.createElement('span');
+    idSpan.textContent = e.id + ' · ' + e.coordenador;
+    card.appendChild(idSpan);
+    grid.appendChild(card);
+    new QRCode(qrDiv, {text: e.id, width: 110, height: 110, correctLevel: QRCode.CorrectLevel.M});
+  });
+  document.getElementById('qr-hint').textContent = ALL.length+' codigos gerados.';
+}
+document.getElementById('btn-gen-qr').addEventListener('click', generateQrCodes);
+document.getElementById('qr-search').addEventListener('input', function(){
+  var q = this.value.trim().toLowerCase();
+  document.querySelectorAll('.qrcard, .barcodecard').forEach(function(c){
+    var show = !q || c.dataset.name.indexOf(q)>-1 || c.dataset.id.indexOf(q)>-1;
+    c.style.display = show ? '' : 'none';
+  });
+});
+document.getElementById('btn-print-qr').addEventListener('click', function(){
+  var printarea = document.getElementById('printarea');
+  printarea.innerHTML = document.getElementById('qr-grid').outerHTML;
+  window.print();
+});
+
+// ---------- Etiquetas compactas CODE 128 ----------
+function generateBarcodes(){
+  var grid = document.getElementById('barcode-grid');
+  grid.innerHTML = '';
+  document.getElementById('barcode-hint').textContent = 'gerando '+ALL.length+' etiquetas…';
+
+  ALL.forEach(function(e){
+    var card = document.createElement('div');
+    card.className = 'barcodecard';
+    card.dataset.name = e.nome.toLowerCase();
+    card.dataset.id = e.id;
+
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    card.appendChild(svg);
+
+    var idLabel = document.createElement('div');
+    idLabel.className = 'barcode-id';
+    idLabel.textContent = e.id;
+    card.appendChild(idLabel);
+    grid.appendChild(card);
+
+    JsBarcode(svg, e.id, {
+      format: 'CODE128',
+      displayValue: false,
+      width: 1.25,
+      height: 34,
+      margin: 1,
+      background: '#ffffff',
+      lineColor: '#000000'
+    });
+  });
+
+  applyCodeFilter();
+  document.getElementById('barcode-hint').textContent = ALL.length+' etiquetas geradas · somente ID/Groot ID.';
+}
+
+function applyCodeFilter(){
+  var q = document.getElementById('qr-search').value.trim().toLowerCase();
+  document.querySelectorAll('.qrcard, .barcodecard').forEach(function(c){
+    var show = !q || c.dataset.name.indexOf(q)>-1 || c.dataset.id.indexOf(q)>-1;
+    c.style.display = show ? '' : 'none';
+  });
+}
+
+document.getElementById('btn-gen-barcode').addEventListener('click', generateBarcodes);
+document.getElementById('btn-print-barcode').addEventListener('click', function(){
+  var grid = document.getElementById('barcode-grid');
+  if(!grid.children.length){ generateBarcodes(); }
+  var printarea = document.getElementById('printarea');
+  printarea.innerHTML = document.getElementById('barcode-grid').outerHTML;
+  window.print();
+});
+
+// ---------- Importar folgas em lote ----------
+function parseImportLines(text){
+  var lines = text.split('\n').map(function(l){return l.trim();}).filter(Boolean);
+  var parsed = [];
+  var errors = [];
+  lines.forEach(function(line, i){
+    var parts = line.split(',');
+    if(parts.length < 2){ errors.push('Linha '+(i+1)+': formato invalido ("'+line+'")'); return; }
+    var id = parts[0].trim();
+    var dataBr = parts[1].trim();
+    var m = dataBr.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if(!m){ errors.push('Linha '+(i+1)+': data invalida ("'+dataBr+'")'); return; }
+    if(!byId[id]){ errors.push('Linha '+(i+1)+': ID nao encontrado no cadastro ("'+id+'")'); return; }
+    var dd = m[1].padStart(2,'0'), mm = m[2].padStart(2,'0'), yyyy = m[3];
+    var dateKey = yyyy+'-'+mm+'-'+dd;
+    parsed.push({id:id, dateKey:dateKey});
+  });
+  return {parsed:parsed, errors:errors};
+}
+
+function runImport(){
+  var text = document.getElementById('import-text').value;
+  var statusEl = document.getElementById('import-status');
+  var logEl = document.getElementById('import-log');
+  var res = parseImportLines(text);
+  if(res.parsed.length === 0){
+    statusEl.textContent = 'Nada para importar.';
+    logEl.style.display = 'block';
+    logEl.innerHTML = res.errors.map(function(e){return '<div>'+e+'</div>';}).join('') || '<div>Cole linhas no formato ID,dd/mm/aaaa</div>';
+    return;
+  }
+  if(!window.storage){
+    statusEl.textContent = 'Armazenamento indisponivel neste navegador.';
+    return;
+  }
+  var byDate = {};
+  res.parsed.forEach(function(p){
+    if(!byDate[p.dateKey]) byDate[p.dateKey] = [];
+    byDate[p.dateKey].push(p.id);
+  });
+  var dateKeys = Object.keys(byDate);
+  var doneCount = 0;
+  var applied = 0;
+  statusEl.textContent = 'Importando 0 / '+dateKeys.length+' datas…';
+  logEl.style.display = 'block';
+  logEl.innerHTML = res.errors.map(function(e){return '<div>'+e+'</div>';}).join('');
+
+  function processNext(i){
+    if(i >= dateKeys.length){
+      statusEl.textContent = applied+' folgas aplicadas em '+dateKeys.length+' data(s).'+(res.errors.length ? (' '+res.errors.length+' linha(s) com problema.') : '');
+      if(byDate[currentDate]){ loadState(currentDate); }
+      return;
+    }
+    var dateKey = dateKeys[i];
+    window.storage.get(storageKey(dateKey), false).then(function(r){
+      return r && r.value ? JSON.parse(r.value) : {};
+    }).catch(function(){ return {}; }).then(function(dayState){
+      byDate[dateKey].forEach(function(id){
+        dayState[id] = {status:'FO', hora:''};
+        applied++;
+      });
+      return window.storage.set(storageKey(dateKey), JSON.stringify(dayState), false);
+    }).then(function(){
+      doneCount++;
+      statusEl.textContent = 'Importando '+doneCount+' / '+dateKeys.length+' datas…';
+      setTimeout(function(){ processNext(i+1); }, 120);
+    }).catch(function(){
+      logEl.innerHTML += '<div>Falha ao salvar a data '+dateKey+'</div>';
+      doneCount++;
+      setTimeout(function(){ processNext(i+1); }, 120);
+    });
+  }
+  processNext(0);
+}
+document.getElementById('btn-import').addEventListener('click', runImport);
+
+// ---------- Render all ----------
+function renderAll(){
+  renderSheet();
+  var total = ALL.length;
+  var p=0,f=0,fo=0,at=0,pend=0;
+  ALL.forEach(function(e){
+    var st = state[e.id] ? state[e.id].status : '';
+    if(st==='P') p++; else if(st==='F') f++; else if(st==='FO') fo++; else if(st==='AT') at++; else pend++;
+  });
+  document.getElementById('st-total').textContent = total;
+  document.getElementById('st-p').textContent = p;
+  document.getElementById('st-f').textContent = f;
+  document.getElementById('st-fo').textContent = fo;
+  document.getElementById('st-at').textContent = at;
+  document.getElementById('st-pend').textContent = pend;
+}
+
+document.getElementById('scan-log').dataset.empty = '1';
+loadState(currentDate);
+})();
+</script>
+</body>
+</html>
