@@ -65,6 +65,13 @@ button:disabled{opacity:.5;cursor:not-allowed}
 }
 .scan-tick.error circle{stroke:var(--danger)}
 .scan-tick.error path{stroke:var(--danger)}
+#global-scan-toast{position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-12px);
+  z-index:9999;padding:10px 18px;border-radius:8px;font-weight:700;font-size:14px;
+  box-shadow:0 4px 14px rgba(0,0,0,.18);opacity:0;pointer-events:none;
+  transition:opacity .15s ease, transform .15s ease;max-width:90vw;text-align:center}
+#global-scan-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#global-scan-toast.ok{background:#eaf3ee;color:#1f6d3f;border:1px solid var(--success)}
+#global-scan-toast.err{background:#faece9;color:#a33;border:1px solid var(--danger)}
 @keyframes scanTickCircle{
   0%{transform:scale(.6); opacity:0}
   60%{transform:scale(1.08); opacity:1}
@@ -588,6 +595,7 @@ textarea{font-family:inherit;font-size:12.5px;border:1px solid var(--border-stro
 </style>
 </head>
 <body>
+<div id="global-scan-toast"></div>
 <div class="wrap">
   <header>
     <h1>Presenca KN</h1>
@@ -682,7 +690,7 @@ textarea{font-family:inherit;font-size:12.5px;border:1px solid var(--border-stro
       </select>
 
       <label for="sheet-date-filter">Pesquisar data:</label>
-      <input type="date" id="sheet-date-filter" min="2026-09-01">
+      <input type="date" id="sheet-date-filter">
 
       <button type="button" id="sheet-date-today">Hoje</button>
       <span id="sheet-date-filter-label" class="filter-hint"></span>
@@ -942,7 +950,12 @@ var currentDate = todayStr();
 var html5QrCode = null;
 var lastScan = {id:null, t:0};
 var qrGenerated = false;
-var sheetMonthCursor = '2026-09';
+var sheetMonthCursor = (function(){
+  var fixedStart = new Date(2026,8,1);
+  var todayD = new Date(); todayD.setHours(0,0,0,0);
+  if(todayD < fixedStart){ return todayD.getFullYear()+'-'+String(todayD.getMonth()+1).padStart(2,'0'); }
+  return '2026-09';
+})();
 var monthStates = {};
 var monthLoadToken = 0;
 
@@ -1262,6 +1275,68 @@ codeInput.addEventListener('keydown', function(ev){
   }
 });
 
+// Mostra um aviso no topo da tela (funciona em qualquer aba) quando o bipe
+// é lido fora da aba "Bater presença", já que ali não tem o card de
+// confirmação visível.
+function showGlobalScanToast(ok, msg){
+  var el = document.getElementById('global-scan-toast');
+  if(!el) return;
+  el.textContent = msg;
+  el.className = ok ? 'ok show' : 'err show';
+  clearTimeout(el._t);
+  el._t = setTimeout(function(){ el.classList.remove('show'); }, ok ? 2200 : 2800);
+}
+
+// Bipes USB (leitor físico) se comportam como teclado: digitam os
+// caracteres do código muito rápido e terminam com Enter. Isso só
+// funcionava antes se o campo da aba "Bater presença" estivesse com foco.
+// Este listener global captura esse padrão em QUALQUER aba, então o bipe
+// sempre registra presença, esteja você na Planilha, Grupos etc.
+(function(){
+  var buffer = '';
+  var lastTime = 0;
+  var FAST_GAP_MS = 60; // teclado humano normal é bem mais lento que isso
+  document.addEventListener('keydown', function(ev){
+    // Se o foco já está no campo dedicado da aba de leitura, deixa o
+    // handler acima cuidar disso sozinho (evita processar 2x).
+    if(document.activeElement === codeInput) return;
+
+    var now = Date.now();
+    var gap = now - lastTime;
+    lastTime = now;
+
+    if(ev.key === 'Enter'){
+      if(buffer.length >= 3 && gap < FAST_GAP_MS){
+        var code = buffer.trim();
+        buffer = '';
+        ev.preventDefault();
+        var scanPanel = document.getElementById('panel-scan');
+        if(scanPanel && scanPanel.classList.contains('active')){
+          // Aba "Bater presença" está aberta (mas o campo perdeu o foco):
+          // usa o mesmo fluxo de sempre, com o card de confirmação e o log.
+          onScanSuccess(code);
+        } else {
+          var emp = byId[code];
+          if(emp){
+            var hora = nowTime();
+            setStatus(code, 'P', hora);
+            showGlobalScanToast(true, 'Presença registrada: '+emp.nome+' às '+hora);
+          } else {
+            showGlobalScanToast(false, 'Código não reconhecido: '+code);
+          }
+        }
+      } else {
+        buffer = '';
+      }
+      return;
+    }
+
+    if(ev.key.length === 1){
+      buffer = (gap < FAST_GAP_MS) ? (buffer + ev.key) : ev.key;
+    }
+  });
+})();
+
 // ---------- Sheet ----------
 var coordList = [], escalaList = [], horarioList = [];
 var coordSel = document.getElementById('sheet-coord');
@@ -1561,7 +1636,11 @@ document.addEventListener('scroll', function(){ closeStatusPopover(); }, true);
 var selectedSheetDates = ['2026-09-01','2026-09-02'];
 
 function availableSheetDates(){
-  var start = new Date(2026,8,1); // 01/09/2026
+  var fixedStart = new Date(2026,8,1); // 01/09/2026
+  var todayD = new Date(); todayD.setHours(0,0,0,0);
+  // se hoje for antes de 01/09/2026 (ex: testes), a janela passa a começar
+  // no dia 1 do mês atual, garantindo que a data de hoje sempre apareça
+  var start = todayD < fixedStart ? new Date(todayD.getFullYear(), todayD.getMonth(), 1) : fixedStart;
   var end = new Date(2026,11,31); // allow future navigation through Dec 2026
   var arr = [];
   for(var d = new Date(start); d <= end; d.setDate(d.getDate()+1)){
@@ -2631,6 +2710,9 @@ function renderInactiveTable(){
 generateBarcodes();
 document.getElementById('scan-log').dataset.empty = '1';
 loadState(currentDate);
+initDateSelectors();
+loadSpecificSheetDates();
+loadMonthStates(sheetMonthCursor);
 renderGroupsTable();
 renderInactiveTable();
 
